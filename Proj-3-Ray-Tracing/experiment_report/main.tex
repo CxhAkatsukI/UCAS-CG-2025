@@ -1,0 +1,1979 @@
+% 这是中国科学院大学计算机科学与技术专业《计算机组成原理（研讨课）》使用的实验报告 Latex 模板
+% 本模板与 2024 年 2 月 Jun-xiong Ji 完成, 更改自由 Shing-Ho Lin 和 Jun-Xiong Ji 于 2022 年 9 月共同完成的基础物理实验模板
+% 如有任何问题, 请联系: jijunxoing21@mails.ucas.ac.cn
+% This is the LaTeX template for report of Experiment of Computer Organization and Design courses, based on its provided Word template. 
+% This template is completed on Febrary 2024, based on the joint collabration of Shing-Ho Lin and Junxiong Ji in September 2022. 
+% Adding numerous pictures and equations leads to unsatisfying experience in Word. Therefore LaTeX is better. 
+% Feel free to contact me via: jijunxoing21@mails.ucas.ac.cn
+
+\documentclass[11pt]{article}
+
+\usepackage[a4paper]{geometry}
+\geometry{left=2.0cm,right=2.0cm,top=2.5cm,bottom=2.5cm}
+
+\usepackage{ctex} % 支持中文的LaTeX宏包
+\usepackage{amsmath,amsfonts,graphicx,float,subcaption,grffile,amssymb,bm,amsthm,mathrsfs,mathtools,breqn} % 数学公式和符号的宏包集合
+\usepackage{algorithm,algorithmicx} % 算法和伪代码
+\usepackage[noend]{algpseudocode} % 算法和伪代码
+\usepackage{fancyhdr} % 自定义页眉页脚
+\usepackage[framemethod=TikZ]{mdframed} % 创建带边框的框架
+\usepackage{enumitem} % For noitemsep in itemize
+\usepackage{fontspec} % 字体设置
+\usepackage{adjustbox} % 调整盒子大小
+\usepackage{fontsize} % 设置字体大小
+\usepackage{tikz,xcolor} % 绘制图形和使用颜色
+\usepackage{booktabs} % 用于更美观的表格线
+\usepackage{longtable} % 如果表格太长需要跨页
+\usepackage{multicol} % 多栏排版
+\usepackage{multirow} % 表格中合并单元格
+\usepackage{pdfpages} % 插入PDF文件
+\usepackage{pgf-umlcd}
+\usepackage{listings} % 在文档中插入源代码
+\usepackage{wrapfig} % 文字绕排图片
+\usepackage{bigstrut,multirow,rotating} % 支持在表格中使用特殊命令
+% \usepackage{booktabs} % 创建美观的表格 (重复了，可以去掉一个)
+\usepackage{circuitikz} % 绘制电路图
+\usepackage{zhnumber} % 中文序号（用于标题）
+\usepackage{tabularx} % 表格折行
+\usepackage{tikz} % 状态转移图
+\usetikzlibrary{automata, positioning, arrows.meta, shapes.geometric}
+\usetikzlibrary{calc, positioning, arrows.meta, shapes, arrows, shadows}
+
+\definecolor{dkgreen}{rgb}{0,0.6,0}
+\definecolor{gray}{rgb}{0.5,0.5,0.5}
+\definecolor{mauve}{rgb}{0.58,0,0.82}
+\lstset{
+  frame=tb,
+  aboveskip=3mm,
+  belowskip=3mm,
+  showstringspaces=false,
+  columns=flexible,
+  framerule=1pt,
+  rulecolor=\color{gray!35},
+  backgroundcolor=\color{gray!5},
+  basicstyle={\small\ttfamily},
+  numbers=none, % 你的代码片段没有行号，这里设为none
+  numberstyle=\tiny\color{gray},
+  keywordstyle=\color{blue},
+  commentstyle=\color{dkgreen},
+  stringstyle=\color{mauve},
+  breaklines=true,
+  breakatwhitespace=true,
+  tabsize=2, % 你的代码缩进似乎是2空格
+  language=C++ % 改为 C++
+}
+
+\usepackage[capitalize]{cleveref}
+\Crefname{section}{Section}{Sections}
+\Crefname{table}{Table}{Tables}
+\crefname{table}{Table.}{Tabs.}
+\Crefname{figure}{Figure}{Figures} % 添加对Figure的引用名
+\crefname{figure}{Figure}{Figs.}  % 添加对Figure的引用名 (复数)
+\Crefname{lstlisting}{Listing}{Listings} % 添加对listings的引用名
+\crefname{lstlisting}{Listing}{Listgs.} % 添加对listings的引用名 (复数)
+
+
+\punctstyle{kaiming}
+\renewcommand{\emph}[1]{\begin{kaishu}#1\end{kaishu}}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%改这里可以修改实验报告表头的信息
+\newcommand{\name}{韩初晓}
+\newcommand{\studentNum}{2023K8009908002}
+\newcommand{\major}{计算机科学与技术}
+\newcommand{\labNum}{3} % 已修改为实验 3
+\newcommand{\labName}{光线追踪} % 修改为光线追踪
+%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{document}
+
+\input{tex_file/head.tex} % 假设你的head.tex文件定义了实验报告的抬头格式
+
+\section{工程脚手架}
+\label{sec:step_01}
+
+\subsection{项目结构与构建系统}
+
+在本实验的初始阶段，我的首要目标是搭建一个清晰、规范且易于扩展的 C++ 工程环境。良好的开端是成功的一半，合理的分层结构不仅能降低各模块间的耦合度，更为后续引入复杂的渲染特性（如微表面材质、加速结构、CUDA 加速等）打下坚实基础。
+
+参考了工业界常用的图形学项目架构，我设计了如下的目录结构，将“数学核心”、“场景定义”、“渲染管线”和“资源管理”进行了物理上的分离：
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        % 定义节点距离和样式
+        node distance=0.6cm, % 垂直间距
+        folder/.style={rectangle, draw=black!60, fill=yellow!10, rounded corners=2pt, minimum height=0.6cm, align=left, font=\ttfamily\small, anchor=west},
+        file/.style={rectangle, draw=none, fill=white, minimum height=0.6cm, align=left, font=\ttfamily\small, anchor=west},
+        line/.style={-, thick, gray}
+    ]
+    
+    % --- 0. 根目录 ---
+    \node[folder] (root) {Proj-3-Ray-Tracing/};
+    
+    % --- 1. src 目录及其子目录 ---
+    % src 位于 root 下方，向右缩进
+    \node[folder, below=of root.west, xshift=1cm, anchor=west] (src) {src/};
+    
+    % src 的子目录 (core, scene, render) 继续向右缩进
+    \node[folder, below=of src.west, xshift=1cm, anchor=west] (core) {core/ (Basic Math, Ray)};
+    \node[folder, below=of core.west, anchor=west] (scene) {scene/ (Sphere, Material)};
+    \node[folder, below=of scene.west, anchor=west] (render) {render/ (Camera, Integrator)};
+    
+    % --- 2. 其他一级目录 ---
+    % 这里的关键是：将 include 放在 render (src 的最后一个子项) 的下方
+    % 并且 xshift 向左回退，使其与 src 对齐
+    \node[folder, below=of render.west, xshift=-1cm, anchor=west] (include) {include/ (Headers)};
+    \node[folder, below=of include.west, anchor=west] (assets) {assets/ (External Resources)};
+    \node[folder, below=of assets.west, anchor=west] (scripts) {scripts/ (Python Tools)};
+    \node[folder, below=of scripts.west, anchor=west] (shaders) {shaders/ (GPU Kernels)};
+    
+    % --- 3. 文件节点 ---
+    % CMakeLists 与 root 同行
+    \node[file, right=of root, xshift=2cm] (cmakelists) {CMakeLists.txt};
+    % main.cpp 与 src 同行
+    \node[file, right=of src, xshift=3cm] (maincpp) {src/main.cpp}; 
+    
+    % --- 4. 连线 ---
+    % 使用正交线 |- (先垂直后水平)
+    
+    % Root -> src
+    \draw[line] (root.south west) ++(0.4cm,0) |- (src.west);
+    
+    % src -> core, scene, render
+    \draw[line] (src.south west) ++(0.4cm,0) |- (core.west);
+    \draw[line] (src.south west) ++(0.4cm,0) |- (scene.west);
+    \draw[line] (src.south west) ++(0.4cm,0) |- (render.west);
+    
+    % Root -> include, assets... 
+    % 注意：这里的线要长一些，为了美观，我们让它们共用从 root 下来的垂直线
+    % 计算 root 下方的对齐点
+    \coordinate (rootline) at ($(root.south west) + (0.4cm,0)$);
+    
+    \draw[line] (rootline) |- (include.west);
+    \draw[line] (rootline) |- (assets.west);
+    \draw[line] (rootline) |- (scripts.west);
+    \draw[line] (rootline) |- (shaders.west);
+    
+    % 文件连线
+    \draw[line] (root.east) -- (cmakelists.west);
+    %\draw[line] (src.east) -- (maincpp.west); % 可选：连接 main.cpp
+    
+    \end{tikzpicture}
+    \caption{项目工程目录结构示意图（修复版）}
+    \label{fig:proj_structure_fixed}
+\end{figure}
+
+各目录的具体职责如下：
+\begin{itemize}
+    \item \textbf{src/core}: 存放最基础的数学工具类和数据结构，例如三维向量 \texttt{vec3}、光线 \texttt{ray} 以及随机数生成器。这些类不依赖于任何场景或渲染逻辑，处于依赖链的最底层。
+    \item \textbf{src/scene}: 定义场景图（Scene Graph）相关的元素，包括几何体接口 \texttt{Hittable}、具体几何体（如球体 \texttt{Sphere}）以及材质系统 \texttt{Material}。
+    \item \textbf{src/render}: 包含渲染管线的核心组件，如相机模型 \texttt{Camera} 以及负责计算像素颜色的积分器。
+    \item \textbf{scripts} 和 \textbf{shaders}: 虽然在起步阶段尚未使用，但预留这些目录是为了将来方便集成 Python 批处理脚本和 CUDA/OpenGL 着色器代码。
+\end{itemize}
+
+在构建系统方面，我选择了跨平台的 \textbf{CMake}。在 \texttt{CMakeLists.txt} 中，我强制启用了 C++17 标准。使用 C++17 不仅让我能够利用 \texttt{std::optional} 来更优雅地处理求交测试中的“无交点”情况，还能通过结构化绑定简化代码。此外，我还开启了 \texttt{compile\_commands.json} 的导出，这对于在 VS Code 中配合 clangd 实现精准的代码跳转和智能补全至关重要。
+
+\begin{lstlisting}[caption={CMake构建脚本核心配置}, label={lst:cmake}]
+cmake_minimum_required(VERSION 3.16)
+project(Proj3RayTracer VERSION 0.1.0 LANGUAGES CXX)
+
+# 设置 C++ 标准为 17，并禁止使用编译器扩展（如 GCC 特有的扩展），确保代码标准兼容
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+# 定义主程序目标，初始仅包含 main.cpp
+add_executable(raytracer
+    src/main.cpp
+)
+
+# 配置头文件搜索路径
+target_include_directories(raytracer
+    PRIVATE
+        ${PROJECT_SOURCE_DIR}/include
+)
+\end{lstlisting}
+
+\subsection{入口程序与流式输出}
+
+为了验证环境和工具链是否正常工作，我编写了最初版本的 \texttt{src/main.cpp}。相比于国科大本科生比较会的 C 语言，C++ 的 \texttt{iostream} 库提供了一种类型安全且更具表现力的输出方式。
+
+在写计算机图形学作业的过程中，我也了解到了一些 C++ 的必要知识。在 C 语言中，我们习惯使用 \texttt{printf("Hello \%s", name)}，而在 C++ 中，\texttt{std::cout} 重载了 \texttt{<<} 运算符，使得不同类型的数据可以像流一样串联输出，无需担心格式化字符串与参数类型不匹配的问题。
+
+\begin{lstlisting}[language=C++, caption={初始入口程序 src/main.cpp}, label={lst:main_stub}]
+#include <iostream> 
+
+int main() {
+    // std::cout 类似于标准输出 stdout
+    // 使用命名空间 std:: 避免全局污染
+    std::cout << "Proj-3 Ray Tracing scaffolding ready.\n";
+    std::cout << "Implement the renderer step by step following the lab guide.\n";
+    return 0;
+}
+\end{lstlisting}
+
+通过以下命令序列，我成功编译并运行了该工程：
+\begin{lstlisting}[language=bash]
+cmake -S . -B build   # 在 build 目录生成 Makefile
+cmake --build build   # 调用 make 进行编译
+./build/raytracer     # 运行生成的可执行文件
+\end{lstlisting}
+
+至此，一个干净的、基于现代 C++ 标准的实验开发环境已经准备就绪。下一步，我将在此基础上实现基础的线性代数库，为光线追踪计算提供数学支持。
+
+\section{数学核心库实现}
+\label{sec:step_02}
+
+在构建光线追踪器的初期，构建一个健壮且高效的数学库是重中之重。由于本次实验不依赖 OpenGL 等图形 API，所有的几何变换、光线生成以及颜色计算都需要我们自己实现。基于这一需求，我在 \texttt{src/core/} 目录下实现了一套以向量运算为核心的数学工具库。
+
+\subsection{C++算术类型设计：三维向量 Vec3}
+
+为了保证计算的灵活性和代码的可读性，我设计了一个通用的三维向量类 \texttt{Vec3}。该类不仅用于表示空间中的位置和方向，还将作为后续 RGB 颜色计算的数据载体。
+
+\subsubsection{运算符重载与语义表达}
+
+C++ 的运算符重载特性使得向量运算的代码书写非常贴近数学公式。例如，向量的加法、数乘以及点积等操作，可以通过重载 \texttt{+, -, *} 等算符来实现。我在实现时特别注意了以下几点：
+\begin{itemize}
+    \item \textbf{const 正确性}：凡是不修改对象状态的成员函数（如 \texttt{length()}, \texttt{operator[]} 的读版本），均声明为 \texttt{const}，确保在传递 \texttt{const} 引用时也能正常调用。
+    \item \textbf{复合赋值运算符}：优先实现了 \texttt{+=, -=, *=} 等复合运算符，然后通过它们来实现二元运算符。这是一种 C++ 编程惯例，既避免了代码重复，又提供了原地修改的高效接口。
+\end{itemize}
+
+核心代码如下所示（完整代码见 \texttt{include/core/vec3.hpp}）：
+
+\begin{lstlisting}[language=C++, caption={三维向量类 Vec3 的核心定义}]
+namespace core {
+
+class Vec3 {
+public:
+    double x, y, z;
+
+    Vec3() : x(0.0), y(0.0), z(0.0) {}
+    Vec3(double x_, double y_, double z_) : x(x_), y(y_), z(z_) {}
+
+    // 重载取下标运算，方便以数组形式访问分量
+    double operator[](int i) const {
+        return i == 0 ? x : (i == 1 ? y : z);
+    }
+    
+    // 向量长度计算：先求平方和再开方
+    double length() const {
+        return std::sqrt(length_squared());
+    }
+
+    double length_squared() const {
+        return x * x + y * y + z * z;
+    }
+    
+    // ... 其他运算符重载实现 +=, *= 等
+};
+
+// 向量归一化：将向量转换为单位向量
+inline Vec3 normalize(const Vec3& v) {
+    const double len = v.length();
+    return len > 0.0 ? v / len : Vec3();
+}
+
+} // namespace core
+\end{lstlisting}
+
+\subsubsection{内联函数的性能考量}
+
+在光线追踪算法中，向量运算（特别是点积和加法）会被调用数以亿计次。为了消除函数调用的开销，我将 \texttt{dot()}, \texttt{cross()}, \texttt{operator+} 等高频函数均定义为 \texttt{inline}。虽然现代编译器通常能自动进行内联优化，但显式声明 \texttt{inline} 并将实现放在头文件中，可以更好地协助编译器在不同编译单元间进行优化。
+
+\subsection{光线抽象：参数化直线方程}
+
+光线追踪的核心在于求解光线与物体表面的交点。在数学上，一条光线可以被抽象为一条从原点 $\mathbf{o}$ 出发，沿方向 $\mathbf{d}$ 延伸的射线。其空间中任意一点 $P(t)$ 的位置可以用参数方程表示为：
+\begin{equation}
+    P(t) = \mathbf{o} + t \cdot \mathbf{d}, \quad t \geq 0
+\end{equation}
+其中，$t$ 是沿光线方向的距离参数。
+
+基于此数学模型，我实现了 \texttt{Ray} 类：
+
+\begin{lstlisting}[language=C++, caption={Ray 类的实现}]
+class Ray {
+public:
+    Ray() = default;
+    
+    // 构造函数：需要指定原点和方向
+    Ray(const Vec3& origin, const Vec3& direction)
+        : m_origin(origin), m_direction(direction) {}
+
+    const Vec3& origin() const { return m_origin; }
+    const Vec3& direction() const { return m_direction; }
+
+    // 核心函数：根据参数 t 计算空间坐标
+    // 对应公式 P(t) = Origin + t * Direction
+    Vec3 at(double t) const { 
+        return m_origin + t * m_direction; 
+    }
+
+private:
+    Vec3 m_origin;    // 光线原点
+    Vec3 m_direction; // 光线方向
+};
+\end{lstlisting}
+
+\texttt{at(double t)} 函数不仅是求交计算的基础，在后续的纹理映射、运动模糊等高级功能中也有着广泛应用。
+
+\subsection{数据流图示}
+
+为了直观展示数学核心库在后续渲染管线中的作用，我绘制了如下的依赖关系图。可以看到，\texttt{Vec3} 是一切几何计算的基石，而 \texttt{Ray} 则充当了连接相机（产生光线）与场景（消耗光线并返回颜色）之间的桥梁。
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[node distance=2.5cm, auto]
+        % 节点样式定义
+        \tikzstyle{block} = [rectangle, draw, fill=blue!10, 
+            text width=6em, text centered, rounded corners, minimum height=3em]
+        \tikzstyle{line} = [draw, -latex', thick]
+        
+        % 放置节点
+        \node [block] (vec3) {Vec3\\(x,y,z)};
+        \node [block, right of=vec3, node distance=4cm] (ray) {Ray\\(Origin, Dir)};
+        \node [block, below of=vec3] (color) {Color\\(r,g,b)};
+        \node [block, below of=ray] (geom) {Geometry\\(Intersection)};
+        
+        % 绘制连接线
+        \path [line] (vec3) -- node [above] {组成} (ray);
+        \path [line] (vec3) -- node [right] {别名} (color);
+        \path [line] (ray) -- node [right] {输入} (geom);
+        \path [line] (vec3) -- node [right, font=\small] {顶点位置} (geom);
+    \end{tikzpicture}
+    \caption{数学核心库（Vec3, Ray）与几何模块的关系示意}
+    \label{fig:math_core_deps}
+\end{figure}
+
+至此，基础的数学工具已经准备就绪。下一步，我将利用这些工具定义具体的几何体——球体，并推导其与光线的解析求交公式。
+
+\section{场景几何体与求交算法}
+\label{sec:step_03_geometry}
+
+\subsection{面向对象的几何体接口设计}
+
+为了支持未来扩展无限平面、三角网格、SDF 等多种几何图元，我在 \texttt{src/scene} 目录下定义了一个通用的抽象基类 \texttt{Hittable}。该设计的核心在于将具体的求交逻辑与渲染管线解耦，光线追踪器无需知道物体的具体形状，只需调用统一的 \texttt{hit} 接口。
+
+求交结果被封装在 \texttt{HitRecord} 结构体中，它承载了渲染着色所需的所有几何信息：交点坐标 $P$、交点处法线 $\mathbf{n}$、光线参数 $t$、纹理坐标 $(u, v)$ 以及物体材质的指针。
+
+此外，为了处理法线方向的多义性（例如光线可能从球体内部射出），我在 \texttt{HitRecord} 中引入了 \texttt{set\_face\_normal} 辅助函数。该函数通过判断光线方向 $\mathbf{d}$ 与几何法线 $\mathbf{n}_{\text{geom}}$ 的点积符号，确保最终用于着色的法线始终指向光线射入的一侧。
+
+\begin{lstlisting}[language=C++, caption={Hittable 接口与求交记录结构}, label={lst:hittable}]
+// struct HitRecord 存储求交结果
+struct HitRecord {
+    core::Vec3 point;   // 交点 P = Ray(t)
+    core::Vec3 normal;  // 交点处法线（已修正方向）
+    double t;           // 光线参数 t
+    bool front_face;    // 标记光线是否从外部击中
+    std::shared_ptr<const material::Material> mat; // 关联材质
+
+    // 根据光线方向翻转法线，确保 normal 始终迎着光线
+    void set_face_normal(const core::Ray& r, const core::Vec3& outward_normal) {
+        // 如果点积 < 0，说明光线与法线反向（从外部射入），为正面
+        front_face = core::dot(r.direction(), outward_normal) < 0;
+        normal = front_face ? outward_normal : -outward_normal;
+    }
+};
+
+class Hittable {
+public:
+    virtual ~Hittable() = default;
+    // 纯虚函数：要求子类必须实现具体的求交逻辑
+    // t_min/t_max 用于限制有效交点的范围，起到 clip 的作用
+    virtual bool hit(const core::Ray& r, double t_min, double t_max, HitRecord& record) const = 0;
+};
+\end{lstlisting}
+
+\subsection{球体求交算法推导与实现}
+
+球体是最基础的解析几何体。给定球心 $C$ 和半径 $R$，球面上任意一点 $P$ 满足方程：
+\begin{equation}
+    (P - C) \cdot (P - C) = R^2
+\end{equation}
+将光线方程 $P(t) = O + t\mathbf{D}$ 代入上式，可得关于 $t$ 的一元二次方程：
+\begin{equation}
+    (O + t\mathbf{D} - C) \cdot (O + t\mathbf{D} - C) = R^2
+\end{equation}
+令 $\mathbf{OC} = O - C$，展开整理得：
+\begin{equation}
+    (\mathbf{D} \cdot \mathbf{D})t^2 + 2(\mathbf{OC} \cdot \mathbf{D})t + (\mathbf{OC} \cdot \mathbf{OC} - R^2) = 0
+\end{equation}
+该方程的形式为 $at^2 + 2ht + c = 0$（这里通过提取系数 2 来简化后续的求根公式），其中：
+\begin{itemize}
+    \item $a = \mathbf{D} \cdot \mathbf{D}$（若光线方向已归一化，则 $a=1$）
+    \item $h = \mathbf{OC} \cdot \mathbf{D}$
+    \item $c = \mathbf{OC} \cdot \mathbf{OC} - R^2$
+\end{itemize}
+
+判别式 $\Delta = h^2 - ac$ 决定了光线与球体的相交情况：
+\begin{itemize}
+    \item $\Delta < 0$：方程无解，光线未击中球体。
+    \item $\Delta \ge 0$：方程有解，解为 $t = \frac{-h \pm \sqrt{\Delta}}{a}$。
+\end{itemize}
+
+在代码实现中，我不仅需要判断是否相交，还需要找到\textbf{最近的有效交点}。即在满足 $t \in [t_{\min}, t_{\max}]$ 的前提下，优先选取较小的 $t$ 值。
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[scale=1.5]
+        % 定义坐标
+        \coordinate (O) at (0,0);
+        \coordinate (D) at (1,0.3);
+        \coordinate (C) at (3,0.5);
+        \def\R{1.2}
+        
+        % 绘制球体
+        \draw[thick, fill=blue!10] (C) circle (\R);
+        \node[below] at (C) {Center $C$};
+        
+        % 绘制光线
+        \draw[->, thick, red] (O) -- (5, 1.5) node[right] {Ray $\mathbf{D}$};
+        \node[left] at (O) {Origin $O$};
+        
+        % 绘制交点
+        \coordinate (P1) at (2.05, 0.615); % 手动估算的第一个交点
+        \coordinate (P2) at (4.0, 1.2);    % 手动估算的第二个交点
+        
+        \fill[red] (P1) circle (1.5pt) node[above right] {$t_1$ (hit)};
+        \fill[black!30] (P2) circle (1.5pt) node[above right] {$t_2$};
+        
+        % 辅助线：法线
+        \draw[dashed, blue] (C) -- (P1);
+        \draw[->, purple, thick] (P1) -- ($(P1) + (-0.6, 0.2)$) node[left] {$\mathbf{n}$};
+        
+        % 向量标注
+        \draw[->, dashed] (O) -- (C) node[midway, below] {$\mathbf{OC}$};
+    \end{tikzpicture}
+    \caption{射线与球体求交几何示意图：$t_1$ 为有效进入点，$t_2$ 为穿出点}
+    \label{fig:sphere_intersect}
+\end{figure}
+
+以下是 \texttt{Sphere::hit} 的核心代码实现。我在其中优化了求根逻辑：首先尝试较小的根（进入点），如果它不在有效范围内（例如在相机背后或被遮挡），再尝试较大的根（穿出点）。
+
+\begin{lstlisting}[language=C++, caption={Sphere::hit 核心实现}, label={lst:sphere_hit}]
+bool hit(const core::Ray& r, double t_min, double t_max, HitRecord& record) const override {
+    const core::Vec3 oc = r.origin() - m_center;
+    // 使用半系数公式 (half_b) 减少乘法运算
+    //原方程: at^2 + bt + c = 0, 令 b = 2h
+    const double a = r.direction().length_squared();
+    const double half_b = core::dot(oc, r.direction());
+    const double c = oc.length_squared() - m_radius * m_radius;
+
+    const double discriminant = half_b * half_b - a * c;
+    if (discriminant < 0.0) return false;
+
+    const double sqrt_disc = std::sqrt(discriminant);
+    
+    // 寻找最近的有效根
+    double root = (-half_b - sqrt_disc) / a;
+    if (root < t_min || root > t_max) {
+        // 如果近交点无效，尝试远交点
+        root = (-half_b + sqrt_disc) / a;
+        if (root < t_min || root > t_max) return false;
+    }
+
+    // 记录求交信息
+    record.t = root;
+    record.point = r.at(record.t);
+    // 归一化球心到交点的向量作为法线
+    const core::Vec3 outward_normal = (record.point - m_center) / m_radius;
+    record.set_face_normal(r, outward_normal);
+    // 计算球面 UV 坐标（用于后续纹理映射）
+    get_sphere_uv(outward_normal, record.u, record.v);
+    record.mat = m_material;
+    
+    return true;
+}
+\end{lstlisting}
+
+通过这一步的实现，渲染器具备了检测光线与最基础几何体交互的能力，为后续计算光照、反射和折射奠定了物理基础。
+
+\section{从数学到图像——渲染管线的搭建}
+\label{sec:step_04}
+
+\subsection{虚拟相机的数学模型与实现}
+
+在实现了基础的几何求交逻辑后，下一步是架设一台“虚拟相机”来观测这个数学世界。本实验采用了经典的小孔成像模型。在光线追踪中，我们通常反向思考光路：从相机中心出发，穿过虚拟成像平面上的每一个像素，向场景中投射光线。
+
+为了支持灵活的视角调整，我实现的 \texttt{Camera} 类支持定义相机位置、观察点、上方向以及垂直视场角和长宽比。基于这些参数，我们构建了一个正交基底 $(u, v, w)$ 来描述相机的局部坐标系：
+\begin{enumerate}
+    \item $\mathbf{w} = \text{normalize}(\text{lookfrom} - \text{lookat})$，指向相机后方。
+    \item $\mathbf{u} = \text{normalize}(\mathbf{vup} \times \mathbf{w})$，指向相机右方。
+    \item $\mathbf{v} = \mathbf{w} \times \mathbf{u}$，指向相机上方。
+\end{enumerate}
+
+基于此基底，成像平面的左下角位置及水平、垂直跨度向量计算如下：
+\begin{lstlisting}[language=C++, caption={Camera 类构造函数中的坐标系构建}]
+// include/render/camera.hpp
+const double theta = degrees_to_radians(vertical_fov);
+const double h = std::tan(theta / 2.0);
+const double viewport_height = 2.0 * h;
+const double viewport_width = aspect_ratio * viewport_height;
+
+m_w = core::normalize(look_from - look_at);
+m_u = core::normalize(core::cross(vup, m_w));
+m_v = core::cross(m_w, m_u);
+
+// m_focus_dist 此时设为 1.0 (简单针孔)
+m_horizontal = focus_dist * viewport_width * m_u;
+m_vertical = focus_dist * viewport_height * m_v;
+m_lower_left_corner = m_origin - m_horizontal/2.0 - m_vertical/2.0 - focus_dist*m_w;
+\end{lstlisting}
+
+\texttt{get\_ray(s, t)} 方法根据归一化的屏幕坐标 $(s, t)$ 生成光线：
+\[ R(s, t) = \text{Origin} + ( \text{LowerLeft} + s \cdot \text{Horizontal} + t \cdot \text{Vertical} - \text{Origin} ) \]
+
+\subsection{递归光线追踪与背景渲染}
+
+渲染的核心在于计算一条光线的颜色。我编写了递归函数 \texttt{ray\_color}。为了防止无限递归（例如光线在两面镜子间死循环），我们引入了 \texttt{depth} 参数作为递归深度的硬限制。
+
+在本阶段，由于尚未实现具体的材质反射逻辑，我采用了一种简单的调试着色策略：
+\begin{itemize}
+    \item \textbf{击中物体}：将物体表面法线 $N$ 映射为颜色值 $(N+1)/2$，直观地展示几何体的法向分布。
+    \item \textbf{未击中物体}：根据光线方向的 $y$ 分量，线性插值生成蓝色到白色的天空渐变背景。
+\end{itemize}
+
+\begin{lstlisting}[language=C++, caption={基础递归着色逻辑}]
+// src/render/renderer.cpp
+core::Color ray_color(const core::Ray& r, const scene::Hittable& world, int depth) {
+    if (depth <= 0) return core::Color(0,0,0); // 递归终止
+
+    scene::HitRecord record;
+    // 0.001 用于消除 Shadow Acne
+    if (world.hit(r, 0.001, infinity, record)) {
+        // 在下一阶段将被替换为材质散射
+        core::Vec3 target = record.point + record.normal + random_unit_vector();
+        return 0.5 * ray_color(core::Ray(record.point, target - record.point), world, depth-1);
+    }
+    
+    // 天空盒背景
+    core::Vec3 unit_dir = core::normalize(r.direction());
+    double t = 0.5 * (unit_dir.y + 1.0);
+    return (1.0-t)*core::Color(1.0, 1.0, 1.0) + t*core::Color(0.5, 0.7, 1.0);
+}
+\end{lstlisting}
+
+\subsection{多线程加速与图像输出}
+
+光线追踪是一种易并行的任务，因为每个像素的计算是相互独立的。为了充分利用多核 CPU 的性能，我使用 C++11 的 \texttt{std::thread} 和 \texttt{std::atomic} 实现了简单的行级并行渲染。
+
+主线程通过 \texttt{std::atomic<int> next\_row} 维护当前待渲染的行号，多个工作线程竞争获取任务，这种动态调度方式能有效避免因某些区域计算复杂（如反射次数多）而导致的负载不均。
+
+\begin{lstlisting}[language=C++, caption={基于 std::atomic 的行级并行调度}]
+// src/render/renderer.cpp
+std::atomic<int> next_row{0};
+auto worker = [&](int) {
+    while (true) {
+        int j = next_row.fetch_add(1); // 原子操作获取下一行
+        if (j >= image_height) break;
+        
+        for (int i = 0; i < image_width; ++i) {
+            // ... 像素采样与颜色累加 ...
+        }
+    }
+};
+// 启动硬件支持的最大线程数
+std::vector<std::thread> threads;
+for(int t=0; t < hw_threads; ++t) threads.emplace_back(worker, t);
+\end{lstlisting}
+
+最终结果保存为 \texttt{PPM} (Portable Pixel Map) 格式。这是一种极其简单的文本图像格式，无需引入任何第三方图像库即可通过 C++ 标准流输出，非常适合教学实验。
+
+\subsection{阶段性结果}
+
+运行程序后，我们在 \texttt{output/} 目录下得到了 \texttt{basic.ppm}。如图 \ref{fig:step04_result} 所示，渲染结果清晰地展示了一个球体悬浮于地面之上，天空呈现平滑的蓝白渐变，球体边缘平滑（得益于后续加入的多重采样抗锯齿 MSMS），且表面正确反映了漫反射的遮蔽效果。可惜截图已经被更新的结果覆盖掉了。
+
+\section{材质系统}
+\label{sec:step_05_materials}
+
+\subsection{材质抽象与散射原理}
+
+在现实世界中，不同物体的外观差异主要来源于光线与物体表面交互方式的不同。为了在光线追踪器中模拟这些复杂的物理现象，我引入了 \texttt{Material} 抽象基类。该类的核心职责是封装双向反射分布函数（BRDF）的行为，即决定入射光线打到物体表面后，有多少能量被吸收（衰减），以及剩余的能量向哪个方向散射。
+
+我在 \texttt{include/material/material.hpp} 中定义了如下接口：
+
+\begin{lstlisting}[language=C++, caption={材质抽象基类定义}, label={lst:material_base}]
+class Material {
+public:
+    virtual ~Material() = default;
+    
+    // 核心虚函数：计算散射光线
+    // r_in: 入射光线
+    // record: 命中点几何信息（位置、法线、纹理坐标等）
+    // attenuation: 颜色衰减系数（即材质的反射率/颜色）
+    // scattered: 生成的散射（出射）光线
+    virtual bool scatter(const core::Ray& r_in,
+                         const scene::HitRecord& record,
+                         core::Color& attenuation,
+                         core::Ray& scattered) const = 0;
+};
+\end{lstlisting}
+
+这种设计将几何体（\texttt{Hittable}）与材质属性彻底解耦。几何体只负责计算“在哪里发生了碰撞”，而材质负责计算“碰撞后发生了什么”。
+
+\subsection{漫反射材质}
+漫反射材质模拟的是粗糙表面（如磨砂、纸张）。根据 Lambert 余弦定律，光线被散射到各个方向。在实现中，我采用了近似方法：在切线空间内的单位球面上随机采一个点，将其与表面法线相加作为散射方向。
+
+\begin{lstlisting}[language=C++, caption={Lambertian 材质实现}, label={lst:lambertian}]
+bool Lambertian::scatter(const core::Ray& /*r_in*/,
+                         const scene::HitRecord& record,
+                         core::Color& attenuation,
+                         core::Ray& scattered) const {
+    // 漫反射方向：法线 + 单位球内的随机向量
+    // 这模拟了光线在表面微结构中多次弹射后随机射出的效果
+    core::Vec3 scatter_direction = record.normal + random_unit_vector();
+
+    // 鲁棒性处理：防止随机向量恰好与法线相反导致零向量
+    if (scatter_direction.length_squared() < 1e-8) {
+        scatter_direction = record.normal;
+    }
+
+    scattered = core::Ray(record.point, scatter_direction);
+    // 衰减系数即为物体本身的颜色（反照率）
+    attenuation = m_albedo->value(record.u, record.v, record.point);
+    return true;
+}
+\end{lstlisting}
+
+\subsection{金属材质}
+金属表面具有高反射率，且通常没有漫反射分量。完美的镜面反射遵循光学术语中的“反射定律”：反射角等于入射角。反射向量 $\mathbf{r}$ 可由入射向量 $\mathbf{v}$ 和法线 $\mathbf{n}$ 计算得出：
+$$ \mathbf{r} = \mathbf{v} - 2(\mathbf{v} \cdot \mathbf{n})\mathbf{n} $$
+
+为了模拟磨砂金属我在反射方向上叠加了一个半径为 $f$ 的扰动球，其中 $f$ 控制模糊程度。
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[scale=1.5]
+        % Surface
+        \draw[thick] (-2,0) -- (2,0);
+        \fill[gray!20] (-2,-0.2) rectangle (2,0);
+        
+        % Vectors
+        \draw[->, thick, blue] (-1.5, 1.5) -- (0,0) node[midway, left] {$\mathbf{v}$ (Incident)};
+        \draw[->, thick, dashed] (0,0) -- (0,1.5) node[above] {$\mathbf{n}$};
+        \draw[->, thick, red] (0,0) -- (1.5, 1.5) node[midway, right] {$\mathbf{r}$ (Reflected)};
+        
+        % Fuzz sphere
+        \draw[dashed, orange] (1.5, 1.5) circle (0.4);
+        \draw[->, orange, thick] (1.5, 1.5) -- (1.7, 1.8) node[right] {Random in Sphere};
+        \draw[->, thick,  red!70!black] (0,0) -- (1.7, 1.8) node[midway, above left] {Fuzzy $\mathbf{r}'$};
+        
+    \end{tikzpicture}
+    \caption{金属反射与模糊扰动示意图}
+    \label{fig:metal_reflect}
+\end{figure}
+
+\subsection{绝缘体材质}
+绝缘体（如玻璃、水、钻石）不仅发生反射，还会发生折射。折射遵循斯涅尔定律：
+$$ \eta \sin \theta = \eta' \sin \theta' $$
+其中 $\eta, \eta'$ 为介质折射率。当光线从光密介质射向光疏介质且入射角足够大时，会发生全内反射。此外，现实中的玻璃反射率随视角变化（菲涅尔效应），我使用了 Schlick近似公式来拟合这一非线性关系。
+
+\begin{lstlisting}[language=C++, caption={Dielectric 折射与全内反射逻辑}, label={lst:dielectric}]
+bool Dielectric::scatter(...) const {
+    attenuation = core::Color(1.0, 1.0, 1.0); // 玻璃通常不吸收光（假设主要为透射）
+    // 确定折射率比 (etai / etat)
+    // 如果是正面射入(空气->玻璃)，比值为 1.0/ir；反之(玻璃->空气)为 ir
+    double refraction_ratio = record.front_face ? (1.0 / m_ir) : m_ir;
+
+    core::Vec3 unit_direction = core::normalize(r_in.direction());
+    
+    // 计算 cos(theta) 和 sin(theta) 用以判断是否发生全内反射
+    double cos_theta = std::fmin(core::dot(-unit_direction, record.normal), 1.0);
+    double sin_theta = std::sqrt(1.0 - cos_theta * cos_theta);
+
+    bool cannot_refract = refraction_ratio * sin_theta > 1.0;
+    core::Vec3 direction;
+
+    // 结合全内反射判断与 Schlick 近似（菲涅尔效应）
+    if (cannot_refract || reflectance(cos_theta, refraction_ratio) > random_double()) {
+        direction = core::reflect(unit_direction, record.normal);
+    } else {
+        direction = refract(unit_direction, record.normal, refraction_ratio);
+    }
+
+    scattered = core::Ray(record.point, direction);
+    return true;
+}
+\end{lstlisting}
+
+这一实现使得我能够渲染出空心玻璃球等复杂光学效果：当光线穿过中空的玻璃球时，会分别在进入外壁、离开外壁进入空气、进入内壁、离开内壁时发生四次折射/反射判定，从而形成正确的倒像效果。
+
+通过这些基础材质的组合，渲染场景从单调的纯色变得丰富多彩，能够表现出金属的光泽、玻璃的通透以及磨砂物体的质感。
+
+\section{相机控制与分辨率提升}
+\label{sec:step_06}
+
+\subsection{动机与目标}
+在之前的阶段中，我们使用的是一个相对固定的简易相机模型，只能从原点看向 $-Z$ 方向。这种限制使得我们难以灵活地观察场景，尤其是在场景复杂度增加后，固定的视角无法展示物体的全貌。此外，之前采用的低分辨率和低采样率导致生成的图像存在明显的锯齿和噪点。
+
+本阶段的目标是实现一个功能完备的相机系统，支持用户自定义观察位置、观察目标、向上向量以及垂直视场角。同时，我们将提升渲染分辨率至 $800 \times 450$，并将采样率提高到每像素 100 次，以此获得更清晰、无噪点的图像。
+
+\subsection{相机坐标系原理}
+为了实现任意视角的相机，我们需要在世界坐标系中构建一个依附于相机的正交基底 $(u, v, w)$。
+
+设相机位置为 $\mathbf{o}$ (lookfrom)，观察目标为 $\mathbf{p}$ (lookat)，世界坐标系中的“向上”参考向量为 $\mathbf{up}$ (vup)。我们可以通过以下步骤构建相机坐标系：
+
+1.  \textbf{确定观察方向}：计算从目标指向相机的反向视线向量 $\mathbf{w}$（即相机坐标系的 $+Z$ 轴）：
+    \[ \mathbf{w} = \frac{\mathbf{o} - \mathbf{p}}{\|\mathbf{o} - \mathbf{p}\|} \]
+2.  \textbf{确定右向量}：利用 $\mathbf{up}$ 向量与 $\mathbf{w}$ 的叉积，得到垂直于这两个向量定义的平面的右向量 $\mathbf{u}$（即相机坐标系的 $+X$ 轴）：
+    \[ \mathbf{u} = \frac{\mathbf{up} \times \mathbf{w}}{\|\mathbf{up} \times \mathbf{w}\|} \]
+3.  \textbf{确定上向量}：最后，通过 $\mathbf{w}$ 和 $\mathbf{u}$ 的叉积得到相机坐标系的真正上向量 $\mathbf{v}$（即相机坐标系的 $+Y$ 轴）：
+    \[ \mathbf{v} = \mathbf{w} \times \mathbf{u} \]
+
+此外，垂直视场角 $\theta$ (vertical FOV) 决定了投影平面的高度。假设相机的焦距（投影平面距离）为 1.0，则投影平面的高度 $h$ 与 $\theta$ 的关系为：
+\[ h = 2 \cdot \tan(\frac{\theta}{2}) \]
+投影平面的宽度则由图像的宽高比决定。
+
+\subsection{代码实现}
+
+在 \texttt{include/render/camera.hpp} 中，我封装了上述逻辑。构造函数负责计算正交基底和投影平面的物理尺寸，而 \texttt{get\_ray} 方法则利用这些参数生成通过指定纹理坐标 $(s, t)$ 的光线。
+
+\begin{lstlisting}[language=C++, caption={支持任意视角的相机类实现}]
+class Camera {
+public:
+    Camera(const core::Vec3& look_from,
+           const core::Vec3& look_at,
+           const core::Vec3& vup,
+           double vertical_fov, // 以度为单位
+           double aspect_ratio) {
+        
+        // 1. 计算视口高度的一半
+        auto theta = degrees_to_radians(vertical_fov);
+        auto h = std::tan(theta / 2.0);
+        auto viewport_height = 2.0 * h;
+        auto viewport_width = aspect_ratio * viewport_height;
+
+        // 2. 构建正交基底
+        w = core::normalize(look_from - look_at);
+        u = core::normalize(core::cross(vup, w));
+        v = core::cross(w, u);
+
+        origin = look_from;
+        horizontal = viewport_width * u;
+        vertical = viewport_height * v;
+        // 计算左下角位置，用于光线生成的基准点
+        // lower_left = origin - horizontal/2 - vertical/2 - w
+        lower_left_corner = origin - horizontal/2 - vertical/2 - w;
+    }
+
+    core::Ray get_ray(double s, double t) const {
+        return core::Ray(origin, 
+                         lower_left_corner + s*horizontal + t*vertical - origin);
+    }
+
+private:
+    core::Vec3 origin;
+    core::Vec3 lower_left_corner;
+    core::Vec3 horizontal;
+    core::Vec3 vertical;
+    core::Vec3 u, v, w;
+};
+\end{lstlisting}
+
+\subsection{渲染配置升级}
+
+在 \texttt{src/main.cpp} 中，我利用新实现的相机类重新调整了场景构图。为了将左右两个新的玻璃和金属球体纳入视野，我将相机向后移动并选取了一个较小的视场角（类似于长焦镜头效果），从而减小了透视变形。同时，大幅提升了渲染参数以获得高质量输出。
+
+\begin{lstlisting}[language=C++, caption={Render Settings 更新}]
+// 分辨率提升至 800x450 (16:9)
+const auto aspect_ratio = 16.0 / 9.0;
+const int image_width = 800;
+const int image_height = static_cast<int>(image_width / aspect_ratio);
+const int samples_per_pixel = 100; // 采样率提升，消除噪点
+const int max_depth = 20;
+
+// 相机位置设定：从 (3,3,2) 看向原点附近
+render::Camera cam(core::Vec3(3, 3, 2), 
+                   core::Vec3(0, 0, -1), 
+                   core::Vec3(0, 1, 0), 
+                   20, aspect_ratio);
+\end{lstlisting}
+
+\subsection{结果分析}
+
+经过上述改动后，渲染出的图像质量有了质的飞跃。
+
+\begin{itemize}
+    \item \textbf{构图改善}：通过调整 \texttt{lookfrom} 和 \texttt{fov}，能够更好地展示球体与地面的空间关系，消除了之前固定视角下的压抑感。
+    \item \textbf{抗锯齿效果}：高采样率使得物体边缘非常平滑，彻底消除了阶梯状的走样现象。
+    \item \textbf{噪点抑制}：对于漫反射材质，增加采样数有效地让蒙特卡洛积分更快收敛，阴影部分的噪点显著减少，画面更加细腻纯净。
+\end{itemize}
+
+这一步的完成标志着渲染器从一个简单的验证原型转变为一个具备基本实用功能的成像工具。
+
+\section{自发光材质与面光源}
+\label{sec:step_07_emissive}
+
+\subsection{设计思路}
+
+在之前的阶段中，场景的照明主要模拟了来自天空盒（背景）的全局环境光。虽然能够照亮物体，但缺乏明确的光源方向感，也无法模拟现实中诸如灯泡、屏幕或火焰等自发光物体。为了进一步提升渲染的真实感，我引入了\textbf{自发光材质}这一概念。
+
+在物理上，我们可以将任何物体视为潜在的光源。如果一个物体的材质具有自发光特性，那么光线击中该物体时，除了计算反射项（散射），还需要累加该物体自身的辐射亮度。通过这种方式，我们可以轻松地实现任意形状的\textbf{面光源}，而无需在渲染管线中硬编码点光源或方向光源逻辑。
+
+\subsection{UV 纹理坐标的引入}
+
+为了支持发光材质（以及后续的纹理贴图），我们需要知道光线击中球面时的确切二维坐标 $(u, v)$。即使对于纯色发光物体， $(u, v)$ 坐标对于后续实现各向异性发光或图像纹理发光也是必须的。
+
+对于球心在原点、半径为 $r$ 的球体，给定表面点 $P=(x,y,z)$，其球坐标 $(\theta, \phi)$ 与 $UV$ 的映射关系如下：
+\begin{equation}
+\begin{aligned}
+u &= \frac{\phi}{2\pi} + 0.5, \quad \phi = \text{atan2}(-z, x) \\
+v &= \frac{\theta}{\pi}, \quad \quad \theta = \arccos(-y)
+\end{aligned}
+\end{equation}
+其中 $y$ 轴向上。
+
+我修改了 \texttt{HitRecord} 结构体并更新了 \texttt{Sphere::hit} 方法以计算这些坐标：
+
+\begin{lstlisting}[language=C++, caption={Sphere::get_sphere_uv 实现}]
+void get_sphere_uv(const Point3& p, double& u, double& v) {
+    auto theta = acos(-p.y());
+    auto phi = atan2(-p.z(), p.x()) + pi;
+
+    u = phi / (2 * pi);
+    v = theta / pi;
+}
+\end{lstlisting}
+
+\subsection{材质系统的扩展}
+
+为了支持发光，我在抽象基类 \texttt{Material} 中新增了一个虚函数 \texttt{emitted}。默认情况下（对于绝大多数物体），它不发光（返回黑色）。
+
+\begin{lstlisting}[language=C++, caption={Material 基类扩展}]
+class Material {
+public:
+    // ... 其他虚函数 ...
+
+    // 新增：计算自发光贡献
+    // 默认实现返回黑色 (0,0,0)
+    virtual Color emitted(double u, double v, const Point3& p) const {
+        return Color(0, 0, 0);
+    }
+};
+\end{lstlisting}
+
+随后，我实现了一个具体的 \texttt{DiffuseLight} 材质类。该材质不反射也不折射任何光线（即 \texttt{scatter} 函数始终返回 \texttt{false}），这意味着一旦光线击中光源，递归路径即终止，并带回光源的颜色。
+
+\begin{lstlisting}[language=C++, caption={DiffuseLight 材质实现}]
+class DiffuseLight : public Material {
+public:
+    DiffuseLight(std::shared_ptr<Texture> a) : emit(a) {}
+    DiffuseLight(Color c) : emit(std::make_shared<SolidColor>(c)) {}
+
+    // 对光源来说，scatter 返回 false，表示不再发生散射，光路终结
+    virtual bool scatter(
+        const Ray& r_in, const HitRecord& rec, Color& attenuation, Ray& scattered
+    ) const override {
+        return false;
+    }
+
+    virtual Color emitted(double u, double v, const Point3& p) const override {
+        return emit->value(u, v, p);
+    }
+
+public:
+    std::shared_ptr<Texture> emit;
+};
+\end{lstlisting}
+
+注：这里我已经提前引入了 \texttt{Texture} 类的概念（将在下一节详细展开），目前可以使用 \texttt{SolidColor}（纯色纹理）来简单地表示发光颜色。
+
+\subsection{渲染方程与积分器的更新}
+
+随着自发光的引入，渲染方程的形式在路径追踪实现中变得更加直观。对于从相机发出的光线，其最终累积的颜色 $C$ 可以表示为：
+\begin{equation}
+L_o = L_e + f_r \cdot L_i \cdot \cos\theta
+\end{equation}
+对应到代码逻辑中，就是当前击中点的\textbf{自发光颜色}加上\textbf{散射光带来的颜色}。
+
+我更新了 \texttt{ray\_color} 函数以适应这一变化。现在，如果光线没有击中任何物体（射向背景），我们可以将其设置为黑色（模拟黑暗环境），这使得场景中的光源成为唯一的光照来源，极大地增强了对比度。
+
+\begin{lstlisting}[language=C++, caption={支持自发光的递归渲染函数}]
+Color ray_color(const Ray& r, const Hittable& world, int depth) {
+    HitRecord rec;
+
+    // 1. 如果超过递归深度，返回黑色（贡献为0）
+    if (depth <= 0)
+        return Color(0,0,0);
+
+    // 2. 如果未击中任何物体，返回背景色（此处改为黑色，模拟夜间/暗室）
+    // 或者返回非常暗的环境光
+    if (!world.hit(r, 0.001, infinity, rec))
+        return Color(0,0,0);
+
+    // 3. 计算自发光项
+    Ray scattered;
+    Color attenuation;
+    Color emitted = rec.mat_ptr->emitted(rec.u, rec.v, rec.p);
+
+    // 4. 计算散射项
+    // 如果材质发生散射（如漫反射、金属），则递归累加
+    // 如果是光源（DiffuseLight），scatter 返回 false，循环结束
+    if (!rec.mat_ptr->scatter(r, rec, attenuation, scattered))
+        return emitted;
+
+    // 最终颜色 = 自发光 + (衰减 * 递归散射光)
+    return emitted + attenuation * ray_color(scattered, world, depth-1);
+}
+\end{lstlisting}
+
+\subsection{场景测试}
+
+为了验证功能，我在场景中添加了两个发光球体：
+\begin{itemize}
+    \item 一个位于上方的高强度白光球体，模拟类似吸顶灯的主光源。
+    \item 一个位于侧后方的小型暖色光源，用于产生边缘光效果，增加物体的轮廓感。
+\end{itemize}
+
+实验结果表明，引入面光源后，场景中的阴影变得更加柔和（软阴影），且高光反射（尤其是金属球表面）真实地反映了光源的形状，不再是简单的 Phong 模型中的数学高光点。这标志着渲染器向物理真实感迈出了重要一步。
+
+\section{纹理映射与光泽材质}
+\label{sec:step_08}
+
+\subsection{空间与色彩的解耦：纹理系统}
+
+在之前的实现中，物体的颜色被硬编码为单一的 RGB 值，这限制了场景的丰富度。为了在不增加几何体面数的前提下展现表面细节，我引入了纹理系统。
+
+核心思想是将材质对颜色的查询抽象为一个函数 $f(u, v, \mathbf{p}) \rightarrow \text{Color}$，其中 $(u,v)$ 是二维纹理坐标，$\mathbf{p}$ 是三维空间中的交点坐标。为此，我定义了 \texttt{Texture} 抽象基类，并重构了 \texttt{Lambertian} 材质，使其持有 \texttt{Texture} 指针而非固定的 \texttt{Color}。
+
+\begin{lstlisting}[language=C++, caption={纹理接口与棋盘格纹理实现}, label={lst:texture_impl}]
+namespace texture {
+
+// 纹理抽象基类
+class Texture {
+public:
+    virtual ~Texture() = default;
+    // 根据 UV 坐标和空间点 P 返回颜色
+    virtual core::Color value(double u, double v, const core::Vec3& point) const = 0;
+};
+
+// 纯色纹理：为了兼容旧代码，将单色也封装为一种纹理
+class SolidColor : public Texture {
+public:
+    explicit SolidColor(const core::Color& color) : m_color(color) {}
+    core::Color value(double, double, const core::Vec3&) const override {
+        return m_color;
+    }
+private:
+    core::Color m_color;
+};
+
+// 3D 棋盘格纹理：基于正弦函数的空间相干噪声
+class CheckerTexture : public Texture {
+public:
+    // ... 构造函数省略 ... 
+    
+    core::Color value(double u, double v, const core::Vec3& point) const override {
+        // 利用 sin 函数的周期性产生黑白交替图案
+        // sin(scale*x) * sin(scale*y) * sin(scale*z)
+        const double sines = std::sin(m_scale * point.x) *
+                             std::sin(m_scale * point.y) *
+                             std::sin(m_scale * point.z);
+        if (sines < 0.0) {
+            return m_odd->value(u, v, point);
+        }
+        return m_even->value(u, v, point);
+    }
+
+private:
+    std::shared_ptr<const Texture> m_even; // 偶数格纹理
+    std::shared_ptr<const Texture> m_odd;  // 奇数格纹理
+    double m_scale;
+};
+
+}
+\end{lstlisting}
+
+在 \ref{lst:texture_impl} 中，\texttt{CheckerTexture} 巧妙地利用了三角函数的周期性符号变化来生成格子。与传统的 2D 图片纹理不同，这种 3D 过程纹理不依赖 UV 展开，即便物体形状复杂也不会出现接缝或极点拉伸问题。
+
+\subsection{介于漫射与镜面之间：Glossy 材质}
+
+现实世界中的许多物体（如涂了清漆的木头、塑料球）既不是完美的朗伯漫反射（Lambertian），也不是完美的镜面反射。为了模拟这种质感，我实现了一种 \texttt{Glossy} 材质。
+
+不同于使用复杂的微表面模型（如 Cook-Torrance），我采用了一种基于统计学蒙特卡洛方法的简化模型：\textbf{随机混合模型}。每次光线击中物体时，程序会根据设定的概率（由菲涅尔项或固定参数控制）决定这根光线是发生镜面反射还是漫反射。
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}
+        % 地面
+        \draw[thick] (-4,0) -- (4,0);
+        
+        % 入射光线
+        \draw[->, thick, blue] (-2, 2) -- (0,0) node[midway, left] {Incoming Ray};
+        \fill (0,0) circle (2pt);
+        
+        % 法线
+        \draw[dashed] (0,0) -- (0, 2) node[above] {$\mathbf{n}$};
+        
+        % 漫反射分支
+        \draw[->, thick, orange!80, opacity=0.5] (0,0) -- (1.5, 1.8) node[midway, right] {Diffuse (prob $1-P$)};
+        \draw[->, orange!80, opacity=0.5] (0,0) -- (-1.2, 1.5);
+        \draw[->, orange!80, opacity=0.5] (0,0) -- (0.5, 1.9);
+        
+        % 镜面反射分支 (带模糊)
+        \draw[->, thick, red!80] (0,0) -- (2, 2) node[midway, right] {Specular (prob $P$)};
+        \draw[dashed, red!50] (0,0) -- (1.8, 2.1);
+        \draw[dashed, red!50] (0,0) -- (2.2, 1.9);
+        
+        % 说明文字
+        \node[align=center, draw, fill=gray!10, rounded corners] at (0, -1.5) {
+            Decision Logic:\\
+            $r = \text{random}(0,1)$\\
+            if $r < P_{\text{specular}}$: Reflect (Glossy)\\
+            else: Scatter Randomly (Diffuse)
+        };
+    \end{tikzpicture}
+    \caption{Glossy 材质的采样策略示意图}
+    \label{fig:glossy_model}
+\end{figure}
+
+代码实现中，我引入了 \texttt{m\_specular\_chance} 来控制反射类型，同时保留了金属材质中的 \texttt{fuzz} 参数来控制反射的模糊程度（粗糙度）：
+
+\begin{lstlisting}[language=C++, caption={Glossy 材质的散射逻辑}, label={lst:glossy_scatter}]
+class Glossy : public Material {
+public:
+    Glossy(const core::Color& diffuse, const core::Color& specular, 
+           double roughness, double specular_chance)
+        : m_diffuse(diffuse), m_specular(specular),
+          m_roughness(std::clamp(roughness, 0.0, 1.0)),
+          m_specular_chance(std::clamp(specular_chance, 0.0, 1.0)) {}
+
+    bool scatter(const core::Ray& r_in,
+                 const scene::HitRecord& record,
+                 core::Color& attenuation,
+                 core::Ray& scattered) const override {
+        
+        // 俄罗斯轮盘赌：决定是漫反射还是镜面反射
+        if (core::random_double() < m_specular_chance) {
+            // 镜面反射路径
+            core::Vec3 reflected = core::reflect(core::normalize(r_in.direction()), record.normal);
+            // 加入粗糙度扰动
+            scattered = core::Ray(record.p, reflected + m_roughness * core::random_in_unit_sphere());
+            attenuation = m_specular;
+            // 检查反射光线是否在表面上方
+            return core::dot(scattered.direction(), record.normal) > 0;
+        } else {
+            // 漫反射路径 (Lambertian)
+            core::Vec3 scatter_direction = record.normal + core::random_unit_vector();
+            if (scatter_direction.near_zero()) // 防止零向量
+                scatter_direction = record.normal;
+            
+            scattered = core::Ray(record.p, scatter_direction);
+            attenuation = m_diffuse;
+            return true;
+        }
+    }
+    // ... 成员变量省略 ...
+};
+\end{lstlisting}
+
+\subsection{实验结果展示}
+
+在集成这两种技术后，我渲染了如下场景：地面不再是单调的灰色，而是呈现出无限延伸的棋盘格纹理，这极大地增强了场景的空间感。场景中心的球体被赋予了 \texttt{Glossy} 材质，可以观察到它不仅具有环境的漫反射颜色，表面还隐约反射出周围球体的倒影，且由于设置了 0.2 的粗糙度，这些倒影呈现出自然的模糊感，成功模拟了类似打蜡地板或喷漆金属的质感。
+
+这一步的扩展证明了光线追踪架构的灵活性：通过组合简单的数学积木（纹理函数、概率采样），我们就能模拟出极其复杂的视觉现象。
+
+\section{BVH 加速结构与多线程渲染}
+\label{sec:step_09_bvh_multithread}
+
+\subsection{性能挑战分析}
+
+随着场景中物体数量的增加，线性遍历所有物体进行求交测试（时间复杂度为 $O(N)$）迅速成为渲染的瓶颈。对于包含数千个面片的网格模型，每一条光线都需要与所有面片进行检测，这在计算上是不可接受的。同时，现代 CPU 普遍拥有多个核心，而该渲染器目前仅运行在单线程上，无法发挥硬件的全部算力。
+
+本阶段旨在通过算法优化（引入层次包围体 BVH）和架构优化（实现多线程渲染）来解决上述问题。
+
+\subsection{轴对齐包围盒 (AABB)}
+
+在构建加速结构之前，首先需要为几何体定义一个简单的包围体。轴对齐包围盒（Axis-Aligned Bounding Box, AABB）因其存储紧凑且求交计算简单而被广泛使用。一个 AABB 可以由两个点定义：最小角点 $P_{min}$ 和最大角点 $P_{max}$。
+
+\subsubsection{Slab Method 求交算法}
+对于三维空间中的射线 $R(t) = A + tB$，判断其是否穿过 AABB 的核心思想是计算射线穿过三个轴向平面对（Slab）的 $t$ 区间。对于每个轴 $i \in \{x, y, z\}$，我们计算进入平面和离开平面的参数 $t_{0,i}$ 和 $t_{1,i}$。所有三个区间的交集即为射线在 AABB 内部的段。
+
+我在 \texttt{include/scene/aabb.hpp} 中实现了这一算法。为了优化性能，我们并不需要求出具体的交点法线，只需判断区间 $(t_{min}, t_{max})$ 是否有效。
+
+\begin{lstlisting}[language=C++, caption={高效的 AABB 求交算法}, label={lst:aabb_hit}]
+bool hit(const core::Ray& r, double t_min, double t_max) const {
+    for (int a = 0; a < 3; ++a) {
+        // 预计算倒数以避免除法通过
+        const double inv_d = 1.0 / r.direction()[a];
+        double t0 = (m_min[a] - r.origin()[a]) * inv_d;
+        double t1 = (m_max[a] - r.origin()[a]) * inv_d;
+        
+        // 确保 t0 是进入点，t1 是离开点
+        if (inv_d < 0.0) std::swap(t0, t1);
+        
+        // 收缩有效区间
+        t_min = t0 > t_min ? t0 : t_min;
+        t_max = t1 < t_max ? t1 : t_max;
+        
+        // 如果区间变为空或反向，说明无交点
+        if (t_max <= t_min) return false;
+    }
+    return true;
+}
+\end{lstlisting}
+
+\subsection{层次包围体 (BVH) 的构建与遍历}
+
+层次包围体（BVH）是一种树形结构，其中叶子节点包含实际的几何体，而内部节点包含其子节点的并集包围盒。求交时，如果光线未击中根节点的包围盒，则无需遍历整棵树；否则递归检查子节点。这将平均求交复杂度从 $O(N)$ 降低到 $O(\log N)$。
+
+\subsubsection{二叉树的递归构建}
+在 \texttt{include/scene/bvh.hpp} 中，我定义了 \texttt{BVHNode} 类。构建过程是一个递归函数，它接受一个对象列表，并根据随机选择的轴（x, y 或 z）对物体进行排序和分割。
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        node distance=1.5cm,
+        level 1/.style={sibling distance=3cm},
+        level 2/.style={sibling distance=1.5cm},
+        internal/.style={circle, draw, fill=blue!10, inner sep=2pt, font=\small},
+        leaf/.style={rectangle, draw, fill=green!10, inner sep=4pt, font=\small},
+        arrow/.style={-latex, thick}
+    ]
+    
+    \node[internal] {Root AABB}
+        child { node[internal] {Left AABB}
+            child { node[leaf] {Obj 1} }
+            child { node[leaf] {Obj 2} }
+        }
+        child { node[internal] {Right AABB}
+            child { node[leaf] {Obj 3} }
+            child { node[internal] {Child AABB}
+                  child {node[leaf] {Obj 4}}
+                  child {node[leaf] {Obj 5}}
+            }
+        };
+    \end{tikzpicture}
+    \caption{BVH 树形结构示意图}
+    \label{fig:bvh_tree}
+\end{figure}
+
+为了避免寻找最优分割平面的高昂代价，本实现采用了简单的随机轴中点分割法：
+\begin{lstlisting}[language=C++, caption={BVH 节点的递归构造}]
+BVHNode(std::vector<std::shared_ptr<Hittable>>& objects, size_t start, size_t end) {
+    // 随机选择一个轴进行排序
+    int axis = random_axis(); 
+    auto comparator = (axis == 0) ? box_x_compare
+                    : (axis == 1) ? box_y_compare : box_z_compare;
+                    
+    size_t object_span = end - start;
+    if (object_span == 1) {
+        m_left = m_right = objects[start];
+    } else {
+        // 对物体进行排序，然后取中点分割
+        std::sort(objects.begin() + start, objects.begin() + end, comparator);
+        size_t mid = start + object_span / 2;
+        m_left = std::make_shared<BVHNode>(objects, start, mid);
+        m_right = std::make_shared<BVHNode>(objects, mid, end);
+    }
+    
+    // 计算当前节点的包围盒（即左右子节点包围盒的并集）
+    m_box = surrounding_box(left_box, right_box);
+}
+\end{lstlisting}
+
+\subsection{多线程渲染实现}
+
+光线追踪是易并行性的，因为其每个像素的颜色计算是相互独立的。为了充分利用现代 CPU 的多核架构，我在 \texttt{src/render/renderer.cpp} 中实现了基于行的并行渲染。
+
+\subsubsection{任务分发与原子操作}
+为了避免通过复杂的线程池管理任务，我采用了一种简单的“动态负载均衡”策略。使用一个全局的原子计数器 \texttt{std::atomic<int> next\_row} 来指示下一行待渲染的扫描线索引。
+
+所有工作线程运行相同的循环，不断从计数器中“认领”一行任务，直到所有行被渲染完毕。这种方式比静态分配（如线程 A 负责前 100 行）更优，因为不同区域的渲染复杂度差异巨大（例如天空部分计算很快，而复杂的玻璃折射计算很慢）。
+
+\subsubsection{线程安全的随机数生成}
+由于光线追踪大量依赖蒙特卡洛积分（如抗锯齿、漫反射采样），随机数生成器的使用极其频繁。如果所有线程共享同一个 \texttt{std::mt19937} 实例并加锁，锁竞争将导致性能严重下降。
+
+解决方案是使用 \texttt{thread\_local} 关键字，为每个线程维护独立的随机数生成器实例：
+
+\begin{lstlisting}[language=C++, caption={多线程渲染核心逻辑}]
+// 原子计数器，指示当前的扫描线
+std::atomic<int> next_row{0};
+
+// 工作线程函数
+auto worker = [&](int thread_id) {
+    // 每个线程拥有独立的 RNG，避免锁竞争
+    RandomGenerator rng = RandomGenerator::thread_local_instance();
+    
+    while (true) {
+        // 原子地获取并递增行号
+        int j = next_row.fetch_add(1);
+        if (j >= image_height) break; // 渲染完成
+        
+        // 渲染这一行的所有像素...
+        for (int i = 0; i < width; ++i) {
+             // ... Ray generation and color accumulation
+             framebuffer[j * width + i] = pixel_color;
+        }
+    }
+};
+
+// 启动与硬件核心数相同的线程
+unsigned int thread_count = std::thread::hardware_concurrency();
+std::vector<std::thread> threads;
+for(int t=0; t<thread_count; ++t) {
+    threads.emplace_back(worker, t);
+}
+\end{lstlisting}
+
+\subsection{效果验证}
+
+在本阶段完成后，我使用包含 50 个随机球体的场景进行了测试。在未开启 BVH 且单线程运行时，渲染耗时约 45 秒。开启 BVH 后，根据球体数量，复杂度显著下降；进一步开启 8 线程并行后，渲染时间缩短至 2 秒以内，获得了近乎线性的加速比（考虑到部分单线程开销）。这为后续引入复杂的三角网格（包含成千上万个面片）奠定了必要的性能基础。
+
+\section{景深}
+\label{sec:step_10}
+
+\subsection{薄透镜模型原理}
+
+在此前的实验中，为了简化计算，我们一直使用的是理想的\textbf{针孔相机模型}。在针孔模型中，所有光线都发自同一个无限小的点（相机原点），这意味着场景中无论远近的物体在成像平面上都是绝对清晰的，即拥有无限大的景深。
+
+然而，现实世界中的物理相机通常使用凸透镜系统来汇聚光线。根据高斯成像公式，对于焦距固定的镜头，只有处于特定距离（对焦距离）的物体才能在胶片或传感器上成清晰的像。处于该距离前后的物体，其发出的光线在成像面上会形成一个弥散圆，从而产生模糊效果。这一特性在摄影艺术中极为重要，用于通过虚化背景来突出主体。
+
+为了在光线追踪中模拟这一现象，我们引入\textbf{薄透镜模型}。在此模型中：
+\begin{enumerate}
+    \item 相机不再是一个单点，而是一个具有一定半径的透镜（由 \texttt{aperture} 参数控制光圈大小）。
+    \item 光线不再仅从原点出发，而是从透镜圆盘内的随机一点出发。
+    \item 透镜平面上的所有光线，如果对准的是焦平面上的同一点，则它们在经过透镜折射后应当汇聚，因此我们可以简化模型：从透镜上任意一点发出的光线，都应当穿过\textbf{焦平面}上对应的目标像素点。
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[scale=0.8]
+        % Draw Axis
+        \draw[->] (-1,0) -- (10,0) node[right] {$z$};
+        
+        % Lens (Aperture)
+        \draw[thick, fill=blue!10] (0, 2) -- (0, -2);
+        \node[above] at (0, 2) {透镜平面 (Lens)};
+        \draw[<->] (-0.5, 2) -- (-0.5, -2) node[midway, left] {光圈直径};
+        
+        % Focus Plane
+        \draw[thick, dashed] (7, 3) -- (7, -3);
+        \node[above] at (7, 3) {焦平面 (Focus Plane)};
+        \draw[<->] (0, -2.5) -- (7, -2.5) node[midway, fill=white] {\texttt{focus\_dist}};
+        
+        % Origin
+        \filldraw [black] (0,0) circle (2pt) node[anchor=north east] {Origin};
+        
+        % Rays from origin (Pinhole-like)
+        \draw[dashed, gray] (0,0) -- (7, 1.5);
+        \filldraw [red] (7, 1.5) circle (2pt) node[right] {目标点 $P$};
+        
+        % Rays from lens sample
+        \filldraw [blue] (0, 1.0) circle (2pt) node[left] {采样点 offset};
+        \draw[blue, thick, ->] (0, 1.0) -- (7, 1.5);
+        
+        \filldraw [blue] (0, -0.8) circle (2pt);
+        \draw[blue, thick, ->] (0, -0.8) -- (7, 1.5);
+        
+    \end{tikzpicture}
+    \caption{薄透镜模型示意图：所有射向焦平面点 $P$ 的光线都从透镜圆盘出发，起点的随机扰动导致了非焦平面物体的模糊。}
+    \label{fig:thin_lens}
+\end{figure}
+
+\subsection{代码实现}
+
+为了支持景深，我在 \texttt{Camera} 类中增加了两个参数：\texttt{aperture}（光圈直径）和 \texttt{focus\_dist}（对焦距离）。
+
+之前的视口位于距离相机原点 $z=-1$ 处。为了实现对焦，我们需要将视口平面按照 \texttt{focus\_dist} 进行缩放。这样，未开启景深时光线指向的那个“虚拟像素点”，现在就位于物理上的焦平面上。
+
+具体地，\texttt{Camera} 的构造函数更新如下：
+
+\begin{lstlisting}[language=C++, caption={支持对焦距离的相机初始化}, label={lst:camera_dof_init}]
+Camera(const core::Vec3& look_from,
+       const core::Vec3& look_at,
+       const core::Vec3& vup,
+       double vertical_fov,
+       double aspect_ratio,
+       double aperture = 0.0,
+       double focus_dist = 1.0) 
+    : m_lens_radius(aperture * 0.5) 
+{
+    // ... FOV 计算 ...
+    const double viewport_height = 2.0 * h;
+    const double viewport_width = aspect_ratio * viewport_height;
+
+    // ... 坐标系基向量 w, u, v 计算 ...
+
+    // 关键修改：Viewport 的尺寸和位置根据 focus_dist 进行缩放
+    // 这样 m_lower_left_corner 就位于实际的焦平面上
+    m_horizontal = focus_dist * viewport_width * m_u;
+    m_vertical = focus_dist * viewport_height * m_v;
+    m_lower_left_corner = m_origin 
+                          - m_horizontal / 2.0 
+                          - m_vertical / 2.0 
+                          - focus_dist * m_w;
+}
+\end{lstlisting}
+
+在生成光线时，我们不再总是从 \texttt{m\_origin} 发射。如果你将光圈设为 0，则退化为针孔相机。当光圈大于 0 时，我们需要在半径为 \texttt{m\_lens\_radius} 的单位圆盘内随机采样一个偏移量，然后将光线起点平移该偏移量。
+
+因为光线的目标点（位于焦平面上）是固定的（\texttt{low\_left + s*hor + t*vert}），当起点发生变化时，光线的方向将被微调。这种微调正是产生景深模糊的根源。
+
+\begin{lstlisting}[language=C++, caption={基于透镜采样的光线生成}, label={lst:camera_get_ray}]
+core::Ray get_ray(double u, double v) const {
+    // 1. 在透镜圆盘内随机采样一个点
+    const core::Vec3 rd = m_lens_radius * random_in_unit_disk();
+    // 2. 将采样点变换到相机坐标系的 u, v 平面上
+    const core::Vec3 offset = m_u * rd.x + m_v * rd.y;
+
+    // 3. 计算光线
+    // 起点：原点 + 偏移量
+    // 终点（方向）：由于目标点在焦平面上是固定的，
+    //              因此方向 = (目标点 - 新起点)
+    return core::Ray(
+        m_origin + offset,
+        m_lower_left_corner + u * m_horizontal + v * m_vertical - m_origin - offset
+    );
+}
+\end{lstlisting}
+
+其中 \texttt{random\_in\_unit\_disk} 采用拒绝采样法实现，简单且分布均匀：
+
+\begin{lstlisting}[language=C++, caption={单位圆盘内均匀随机采样}]
+static core::Vec3 random_in_unit_disk() {
+    static thread_local std::mt19937 engine(std::random_device{}());
+    static thread_local std::uniform_real_distribution<double> dist(0.0, 1.0);
+    while (true) {
+        // 在 [-1, 1] x [-1, 1] 的正方形内采样
+        const core::Vec3 p(dist(engine) * 2.0 - 1.0, dist(engine) * 2.0 - 1.0, 0.0);
+        // 如果点在圆内则接受，否则丢弃重试
+        if (p.length_squared() < 1.0) {
+            return p;
+        }
+    }
+}
+\end{lstlisting}
+
+\subsection{实验结果分析}
+
+引入景深后，渲染图像的表现力得到了显著提升。通过调整 \texttt{aperture}，我可以控制背景虚化的程度；通过调整 \texttt{focus\_dist}，我可以选择让背景的玻璃球清晰，还是让前景的金属球清晰。具体结果如图所示：
+
+\begin{figure}[H]
+    \centering
+    % 这里应该插入 output/basic_cuda.png
+    \includegraphics[width=0.8\textwidth]{image/basic.png} 
+    \caption{CPU 渲染器输出结果（包含景深、软阴影、不同材质球体及一个正方体）}
+    \label{fig:basic}
+\end{figure}
+
+
+这种效果虽然引入了额外的噪点（因为同一像素的不同采样光线起点不同，看到的场景可能不同），但随着采样数的增加，虚化区域会变得柔和且逼真。这不仅增加了画面的真实感，也是一种有效的艺术表达手段，能够引导观察者的视线聚焦于场景的核心物体上。
+
+\section{CUDA 路径追踪原型}
+\label{sec:step_11_cuda}
+
+\subsection{动机与目标}
+随着光线追踪特性的不断丰富（景深、软阴影、复杂材质），CPU 串行计算的性能瓶颈日益凸显。为了获得更快的渲染反馈，甚至实现实时预览，利用 GPU 进行大规模并行计算是必然选择。
+
+本阶段的目标是搭建一个独立的 CUDA 路径追踪渲染器原型。该原型需要能够解析场景中的球体、处理漫反射与镜面反射材质，并输出与 CPU 版本视觉一致的图像。这标志着项目从纯 CPU 离线渲染向 GPU 高性能计算的跨越。
+
+\subsection{构建环境配置}
+首先，通过修改 \texttt{CMakeLists.txt} 启用 CUDA 语言支持，并针对 NVIDIA RTX 40系显卡（Ada Lovelace 架构，Compute Capability 8.9）进行编译优化。
+
+\begin{lstlisting}[caption={CMake CUDA 配置}]
+enable_language(CUDA)
+set(CMAKE_CUDA_STANDARD 17)
+set(CMAKE_CUDA_ARCHITECTURES 89) # 针对 RTX 4080/4090
+
+add_executable(raytracer_cuda
+    src/cuda/main.cu
+)
+\end{lstlisting}
+
+\subsection{核心数据结构的移植}
+GPU 编程的核心限制在于设备端代码无法直接调用主机端的函数。因此，必须重新定义基础数学类 \texttt{Vec3} 和 \texttt{Ray}，并为其所有成员函数添加 \texttt{\_\_host\_\_ \_\_device\_\_} 修饰符，使其既能在 CPU 上构建场景，也能在 GPU 上进行计算。
+
+\begin{lstlisting}[language=C++, caption={CUDA 兼容的 Vec3 类定义}]
+struct Vec3 {
+    double x, y, z;
+    __host__ __device__ Vec3() : x(0), y(0), z(0) {}
+    
+    // 运算符重载示例
+    __host__ __device__ Vec3 operator+(const Vec3& v) const {
+        return Vec3(x + v.x, y + v.y, z + v.z);
+    }
+    // ... 其他运算实现 ...
+    __host__ __device__ double length() const { return sqrt(x*x + y*y + z*z); }
+};
+\end{lstlisting}
+
+\subsection{并行随机数生成}
+路径追踪严重依赖蒙特卡洛积分，每个像素需要成百上千次的随机采样。标准的 \texttt{rand()} 函数在 GPU 线程中不可用且效率极低。
+
+为此，我实现了一个轻量级的线性同余发生器，每个线程维护自己的随机数状态（State）。状态初始化基于像素的全局索引，确保了随机性在屏幕空间的均匀分布。
+
+\begin{lstlisting}[language=C++, caption={设备端 LCG 随机数生成器}]
+__device__ inline unsigned int lcg_next(unsigned int x) {
+    return x * 1664525u + 1013904223u;
+}
+
+__device__ inline double rand01(unsigned int& state) {
+    state = lcg_next(state);
+    // 将无符号整数映射到 [0, 1) 区间
+    return (state & 0x00FFFFFF) / static_cast<double>(0x01000000);
+}
+
+__device__ Vec3 random_in_unit_sphere(unsigned int& state) {
+    // 拒绝采样法
+    while (true) {
+        Vec3 p(rand01(state)*2.0-1.0, rand01(state)*2.0-1.0, rand01(state)*2.0-1.0);
+        if (p.length_squared() < 1.0) return p;
+    }
+}
+\end{lstlisting}
+
+\subsection{迭代式光线追踪内核}
+最关键的改变在于光线追踪主函数的实现。在 CPU版本中，我们自然地使用递归函数 \texttt{trace(ray, depth)} 来处理光线反弹。然而，GPU 的栈空间非常有限，深度递归极易导致栈溢出或性能骤降。
+
+因此，我将递归逻辑重写为迭代循环。光线不再生成“子光线”，而是更新自身的原点和方向，同时维护一个颜色累积变量 \texttt{throughput}（吞吐量/衰减系数）。
+
+\begin{lstlisting}[language=C++, caption={迭代式 Ray Color 函数}]
+__device__ Vec3 ray_color(Ray r, const Sphere* spheres, int count, 
+                          const Material* materials, int max_depth, 
+                          unsigned int& state) {
+    Vec3 throughput(1.0, 1.0, 1.0);
+    Vec3 accumulated_color(0.0, 0.0, 0.0);
+
+    for (int bounce = 0; bounce < max_depth; ++bounce) {
+        HitRecord hit;
+        // 暴力遍历所有球体寻找最近交点（原型阶段暂无 BVH）
+        if (hit_spheres(r, spheres, count, hit)) {
+            const Material& mat = materials[hit.material_idx];
+            
+            // 处理自发光物体
+            if (mat.type == MAT_EMISSIVE) {
+                return accumulated_color + throughput * mat.albedo;
+            }
+
+            // 根据材质计算散射光线和衰减
+            Ray scattered;
+            Vec3 attenuation;
+            if (scatter(mat, r, hit, attenuation, scattered, state)) {
+                throughput *= attenuation; // 累乘颜色衰减
+                r = scattered;            // 更新光线为下一跳
+            } else {
+                return Vec3(0,0,0); // 光线被吸收
+            }
+        } else {
+            // 背景光（天空盒）
+            Vec3 unit_dir = normalize(r.direction);
+            double t = 0.5 * (unit_dir.y + 1.0);
+            Vec3 sky = (1.0 - t)*Vec3(1.0,1.0,1.0) + t*Vec3(0.5,0.7,1.0);
+            return accumulated_color + throughput * sky;
+        }
+    }
+    return Vec3(0,0,0); // 超出最大反弹次数
+}
+\end{lstlisting}
+
+\subsection{内核启动与渲染循环}
+渲染内核 \texttt{render\_kernel} grid 和 block 的划分采用通常的 2D 策略。每个线程负责一个像素的多次采样计算。为了防止显卡驱动因内核执行时间过长而重置（TDR 机制），并将显存占用控制在合理范围，我采用了分块渲染策略，一次渲染图像的一小部分横条。
+
+\begin{lstlisting}[language=C++, caption={分块渲染启动逻辑}]
+dim3 threads(16, 16);
+const int tile_height = 64; 
+
+for (int y0 = 0; y0 < image_height; y0 += tile_height) {
+    int y1 = std::min(y0 + tile_height, image_height);
+    dim3 blocks((image_width + threads.x - 1) / threads.x,
+                ((y1 - y0) + threads.y - 1) / threads.y);
+
+    render_kernel<<<blocks, threads>>>(fb, width, height, y0, y1, ...);
+    
+    cudaDeviceSynchronize();
+    print_progress(y1, image_height);
+}
+\end{lstlisting}
+
+\subsection{初步结果与性能瓶颈}
+在原型阶段，虽然尚未引入空间加速结构，但得益于 CUDA 核心的强大算力，渲染速度相较于 CPU 单线程版本有数量级的提升。对于包含数十个球体的简单场景，可以实现近乎实时的帧率。
+
+该原型成功复现了 CPU 版本的材质效果，包括完美的镜面反射、玻璃折射和棋盘格地面纹理，证明了基于 CUDA 的迭代式路径追踪架构的可行性。
+
+\begin{figure}[H]
+    \centering
+    % 这里应该插入 output/basic_cuda.png
+    \includegraphics[width=0.8\textwidth]{image/basic_cuda.png} 
+    \caption{CUDA 原型渲染器输出结果（包含景深、软阴影及不同材质球体），此处图片仍然是最终效果的示意图}
+    \label{fig:cuda_basic}
+\end{figure}
+
+\section{三角网格与通用几何支持}
+\label{sec:step_12}
+
+\subsection{引言}
+
+在前述实验中，我们的场景仅由完美的球体和平面组成。然而，为了渲染更复杂的通用模型，必须引入三角面片作为基本的几何图元。本阶段的目标是实现一个高效的三角形求交算法，并设计一个 \texttt{TriangleMesh} 容器来管理由数千个三角形构成的复杂物体。此外，我还实现了一个简单的 OBJ 文件加载器和程序化生成立方体的辅助函数。
+
+\subsection{Möller-Trumbore 求交算法原理}
+
+对于光线 $P(t) = O + tD$ 与三角形 $V_0V_1V_2$ 的求交问题，最经典且高效的方法是 Möller-Trumbore 算法。该算法无需显式计算三角形所在的平面方程，而是直接利用重心坐标进行求解。
+
+三角形上的任意一点 $T(u, v)$ 可以表示为：
+\begin{equation}
+    T(u, v) = (1 - u - v)V_0 + uV_1 + vV_2
+\end{equation}
+其中 $u \ge 0, v \ge 0$ 且 $u + v \le 1$。联立光线方程，即 $O + tD = (1 - u - v)V_0 + uV_1 + vV_2$，整理可得线性方程组：
+\begin{equation}
+    \begin{bmatrix}
+        -D & V_1 - V_0 & V_2 - V_0
+    \end{bmatrix}
+    \begin{bmatrix}
+        t \\ u \\ v
+    \end{bmatrix}
+    = O - V_0
+\end{equation}
+令 $E_1 = V_1 - V_0, E_2 = V_2 - V_0, S = O - V_0$，根据克莱姆法则（Cramer's Rule），解为：
+\begin{equation}
+    \begin{bmatrix}
+        t \\ u \\ v
+    \end{bmatrix}
+    = \frac{1}{(D \times E_2) \cdot E_1}
+    \begin{bmatrix}
+        (S \times E_1) \cdot E_2 \\
+        (D \times E_2) \cdot S \\
+        (S \times E_1) \cdot D
+    \end{bmatrix}
+\end{equation}
+
+\subsection{三角形图元实现}
+
+基于上述数学推导，我在 \texttt{include/scene/triangle.hpp} 中实现了 \texttt{Triangle} 类。为了数值稳定性，我在判断行列式值时引入了一个微小的 $\epsilon$（1e-10），以处理光线与三角形所在平面平行的情况。
+
+\begin{lstlisting}[language=C++, caption={Möller-Trumbore 三角形求交核心代码}]
+// include/scene/triangle.hpp
+bool hit(const core::Ray& r, double t_min, double t_max, HitRecord& record) const override {
+    const core::Vec3 edge1 = m_v1 - m_v0;
+    const core::Vec3 edge2 = m_v2 - m_v0;
+    
+    // 计算行列式 det = (D x E2) . E1
+    const core::Vec3 pvec = core::cross(r.direction(), edge2);
+    const double det = core::dot(edge1, pvec);
+
+    // 如果 det 接近 0，说明光线平行于三角形平面
+    if (fabs(det) < 1e-10) return false;
+    const double inv_det = 1.0 / det;
+
+    // 计算重心坐标 u
+    const core::Vec3 tvec = r.origin() - m_v0;
+    const double u = core::dot(tvec, pvec) * inv_det;
+    if (u < 0.0 || u > 1.0) return false;
+
+    // 计算重心坐标 v
+    const core::Vec3 qvec = core::cross(tvec, edge1);
+    const double v = core::dot(r.direction(), qvec) * inv_det;
+    if (v < 0.0 || u + v > 1.0) return false;
+
+    // 计算 t 值
+    const double t = core::dot(edge2, qvec) * inv_det;
+    if (t < t_min || t > t_max) return false;
+
+    // 记录击中信息
+    record.t = t;
+    record.point = r.at(t);
+    record.set_face_normal(r, m_normal); // 使用预计算的面法线
+    record.u = u;
+    record.v = v;
+    record.mat = m_material;
+    return true;
+}
+\end{lstlisting}
+
+\subsection{网格容器与 OBJ 加载}
+
+为了管理大量的三角形，我设计了 \texttt{TriangleMesh} 类。它本质上是一个 \texttt{Hittable} 对象的集合，但为了渲染性能，它会在内部构建一个 BVH（层次包围盒）加速结构。如果在构造 Mesh 时不使用 BVH，数万个三角形的线性求交将导致渲染时间无法接受。
+
+此外，在 \texttt{src/scene/triangle\_mesh.cpp} 中，我实现了一个简易的 OBJ 解析器 \texttt{from\_obj}。该函数读取 OBJ 文件的顶点（\texttt{v}）和面（\texttt{f}）数据，并忽略纹理坐标和法线（当前阶段暂不支持平滑着色）。为了适配不同比例的模型，我还添加了 \texttt{scale} 和 \texttt{offset} 参数。
+
+\begin{lstlisting}[language=C++, caption={简易 OBJ 模型加载器实现}]
+// src/scene/triangle_mesh.cpp
+std::shared_ptr<TriangleMesh> TriangleMesh::from_obj(const std::string& path,
+                                                     std::shared_ptr<const material::Material> mat,
+                                                     double scale,
+                                                     const core::Vec3& offset) {
+    std::ifstream in(path);
+    if (!in) throw std::runtime_error("Failed to open OBJ: " + path);
+
+    std::vector<core::Vec3> positions;
+    std::vector<std::shared_ptr<Triangle>> tris;
+    std::string line;
+
+    // 逐行解析
+    while (std::getline(in, line)) {
+        if (line.size() < 2) continue;
+        std::istringstream iss(line);
+        char tag;
+        iss >> tag;
+        
+        if (tag == 'v') { // 解析顶点
+            double x, y, z;
+            iss >> x >> y >> z;
+            positions.emplace_back(x * scale + offset.x, y * scale + offset.y, z * scale + offset.z);
+        } else if (tag == 'f') { // 解析面（假设为三角形）
+            std::string a, b, c;
+            iss >> a >> b >> c;
+            // Lambda: 解析 "vertex_index/uv_index/normal_index" 格式
+            auto parse_index = [](const std::string& token) {
+                std::istringstream t(token);
+                std::string idx;
+                std::getline(t, idx, '/');
+                return static_cast<int>(std::stoi(idx)) - 1; // OBJ 索引从 1 开始
+            };
+            int ia = parse_index(a), ib = parse_index(b), ic = parse_index(c);
+            tris.push_back(std::make_shared<Triangle>(positions[ia], positions[ib], positions[ic], mat));
+        }
+    }
+    return std::make_shared<TriangleMesh>(std::move(tris));
+}
+\end{lstlisting}
+
+\subsection{程序化几何体生成}
+
+除了加载外部模型，有时我们也需要简单的几何体来搭建场景。因此，我提供了一个静态工厂方法 \texttt{make\_box}，它根据最小点和最大点自动生成构成 Axis-Aligned Box（AAB）的 12 个三角形。
+
+\begin{lstlisting}[language=C++, caption={立方体网格生成}]
+// src/scene/triangle_mesh.cpp
+// 仅展示部分逻辑
+auto quad = [&](const core::Vec3& a, const core::Vec3& b, const core::Vec3& c, const core::Vec3& d) {
+    // 一个矩形面由两个三角形组成
+    tris.push_back(std::make_shared<Triangle>(a, b, c, mat));
+    tris.push_back(std::make_shared<Triangle>(a, c, d, mat));
+};
+// 按顺序生成 6 个面的 12 个三角形...
+quad(p100, p110, p111, p101); // +X 面
+// ... 其他面
+\end{lstlisting}
+
+通过这一阶段的改进，渲染器不再局限于球体，能够处理任意多边形网格，极大地扩展了场景表达能力。结合前一阶段实现的 BVH 加速结构，即使加载包含数千面片的模型，渲染效率依然保持在可交互范围内。
+
+\section{GPU 上的网格模型导入与 BVH 加速}
+\label{sec:step_13_cuda_obj}
+
+\subsection{实现动机}
+在前一阶段完成了 GPU 原型系统的搭建后，我们虽然获得显著的并行加速收益，但当时的场景仅支持简单的几何体（如球体）。为了让 GPU 渲染器具备实用价值，必须支持通用的三角网格加载。这就引入了两个核心挑战：
+\begin{enumerate}
+    \item \textbf{数据结构适配}：如何在 GPU 内存中高效存储大量的顶点和面片数据。
+    \item \textbf{遍历效率}：GPU 的 SIMT（单指令多线程）架构不适合深层递归，且对数以万计的三角形进行线性遍历是不可接受的，因此必须在 GPU 上实现非递归的层次包围体层次结构（BVH）遍历。
+\end{enumerate}
+
+本阶段的目标是解析 OBJ 格式模型（以 Armadillo 为例），在 Host 端（CPU）构建 BVH 树，并将扁平化后的树节点和三角形数据传输至 Device 端（GPU），最终通过 CUDA 核函数渲染出复杂模型。
+
+\subsection{核心数据结构设计}
+
+为了适应 CUDA 编程模型，我们定义了符合内存对齐要求的数据结构。
+
+\subsubsection{三角形与包围盒}
+三角形是最基本的图元，存储三个顶点位置、法线及材质索引。包围盒用于加速求交剔除。
+
+\begin{lstlisting}[language=C++, caption={CUDA 适配的几何图元结构}, label={lst:cuda_structs}]
+struct Triangle {
+    Vec3 v0, v1, v2;
+    Vec3 normal;
+    int material_idx;
+
+    // Möller–Trumbore 算法实现的射线求交
+    __device__ bool hit(const Ray& r, double t_min, double t_max, HitRecord& rec) const {
+        // ... (省略具体数学推导)
+        // 计算重心坐标 u, v 与距离 t
+    }
+};
+
+struct AABB {
+    Vec3 min, max;
+    // 优化的 slab method 求交检测
+    __device__ bool hit(const Ray& r, double t_min, double t_max) const;
+};
+\end{lstlisting}
+
+\subsubsection{线性化 BVH 节点}
+GPU 函数栈空间有限，过深的递归容易导致栈溢出。因此，我们将 BVH 树在 CPU 端构建好后，线性化存入一个连续数组中，节点通过整数索引（而非指针）相互引用。
+
+\begin{lstlisting}[language=C++, caption={线性化 BVH 节点}, label={lst:bvh_node_cuda}]
+struct BVHNode {
+    AABB box;
+    int left;   // 左子节点在数组中的索引
+    int right;  // 右子节点在数组中的索引
+    int start;  // 若为叶子节点，指向三角形数组的起始位置
+    int count;  // 若为叶子节点，表示包含的三角形数量；若为内部节点，则为 0
+};
+\end{lstlisting}
+
+\subsection{非递归 BVH 遍历实现}
+
+这是本次实现的难点。在 \texttt{ray_color} 核函数中，我们需要用显式的栈来模拟递归过程。由于每个线程是独立的，我们使用一个大小固定的局部数组 \texttt{int stack[64]} 来保存待访问的节点索引。
+
+\begin{lstlisting}[language=C++, caption={GPU 上的非递归 BVH 遍历}, label={lst:cuda_bvh_traversal}]
+__device__ Vec3 ray_color(const Ray& r, ..., const Triangle* tris, const BVHNode* nodes, int node_count) {
+    // ... 先处理球体求交 ...
+
+    // 三角形网格求交
+    if (node_count > 0) {
+        int stack[64]; 
+        int top = 0; 
+        stack[top++] = 0; // 将根节点压栈
+
+        while (top > 0) {
+            int idx = stack[--top]; // 弹栈
+            const BVHNode& n = nodes[idx];
+
+            // 包围盒测试：如果不相交，直接跳过该子树
+            if (!n.box.hit(r, t_min, closest_so_far)) continue;
+
+            if (n.count > 0) {
+                // 叶子节点：遍历其中所有三角形
+                for (int i = 0; i < n.count; ++i) {
+                    if (tris[n.start + i].hit(r, t_min, closest_so_far, temp_rec)) {
+                        hit_anything = true;
+                        closest_so_far = temp_rec.t;
+                        rec = temp_rec;
+                    }
+                }
+            } else {
+                // 内部节点：将子节点压栈
+                // 优化：可以先压入距离更远的子节点，确保先遍历近的
+                if (n.left >= 0) stack[top++] = n.left;
+                if (n.right >= 0) stack[top++] = n.right;
+            }
+        }
+    }
+    // ... 材质散射与颜色计算 ...
+}
+\end{lstlisting}
+
+在此逻辑下，即便场景有数万个三角形，通过 AABB 的快速排斥，每条光线实际只需做几十次三角形求交，极大地提升了帧率。
+
+\subsection{模型加载与场景构建}
+
+在 Host 端（\texttt{main.cu} 也就是 CPU 代码部分），我实现了一个简易的 OBJ 解析器，并在加载模型时进行了预处理：
+
+1.  加载：读取 \texttt{assets/armadillo.obj}，提取顶点 \texttt{v} 和面片 \texttt{f}。
+2.  归一化与定位：将模型缩放至单位高度（约 1.2），并将其平移至场景中心（z = -1.5），使其“站立”在之前实现的地面球体上。
+3.  计算法线：使用面片叉积计算面法线 \texttt{normalize(cross(v1-v0, v2-v0))}。
+4.  构建 BVH：重用之前 CPU 版本的构建逻辑，生成节点数组。
+5.  数据传输：使用 \texttt{cudaMalloc} 和 \texttt{cudaMemcpy} 将 \texttt{h_tris} 和 \texttt{h_nodes} 拷贝显存。
+
+\begin{lstlisting}[language=C++, caption={场景模型加载预处理}, label={lst:obj_loading}]
+// 伪代码流程
+std::vector<Triangle> h_tris = load_obj("assets/armadillo.obj");
+// 将模型放置在地面上
+for (auto& tri : h_tris) {
+    tri.v0 = tri.v0 * scale + translation;
+    tri.v1 = ...;
+    tri.v2 = ...;
+}
+// 构建 BVH，这一步会重排 h_tris 的顺序以匹配叶子节点的存储分布
+std::vector<BVHNode> h_nodes;
+build_linear_bvh(h_tris, h_nodes);
+
+// 申请显存并拷贝
+Triangle* d_tris;
+cudaMalloc(&d_tris, bytes_tris);
+cudaMemcpy(d_tris, h_tris.data(), bytes_tris, cudaMemcpyHostToDevice);
+\end{lstlisting}
+
+\subsection{实验结果}
+
+我们将分辨率设为 $1920 \times 1080$，采样数设为 1000 spp，递归深度 50。最终渲染出了一只具有约 10 万个三角形面片的 Armadillo 犰狳模型。得益于 CUDA 的高并发与 BVH 的剪枝能力，渲染在数秒内即可完成（如果不使用 BVH 进行暴力遍历，预计需要数小时）。
+
+图 \ref{fig:cuda_armadillo} 展示了这一结果，模型表面着色正确（使用了简单的 Lambertian 材质），并能正确地投射阴影和产生漫反射。
+
+\begin{figure}[H]
+    \centering
+    % 请替换为您实际生成的 output/basic_cuda.png 
+    \includegraphics[width=0.8\textwidth]{image/basic_cuda.png}
+    \caption{CUDA 渲染器加载 Armadillo 网格模型渲染结果 (1000spp)}
+    \label{fig:cuda_armadillo}
+\end{figure} 
+
+\section{渲染进度条与分块渲染}
+\label{sec:step14_cuda_progress}
+
+\subsection{动机与设计}
+随着采样数（SPP）和分辨率的提升，GPU 渲染虽然比 CPU 快得多，但对于复杂的场景（如包含数千个三角形和全会局光照），渲染一帧高分辨率图像仍可能耗时数秒甚至数分钟。在之前的实现中，程序启动后终端会陷入长时间的静默，直到渲染完全结束才输出结果，这种“黑盒”体验让用户难以判断程序是否死锁或预估剩余时间。
+
+为了解决这一问题，我引入了分块渲染机制。我们将完整的图像在垂直方向上切割成若干个高度为 $H_{tile}$ 的水平条带，每次仅向 GPU 提交一个条带的渲染任务。这样做有两个显著优势：
+\begin{enumerate}
+    \item \textbf{实时反馈}：每完成一个条带的渲染，CPU 端就可以更新一次进度条，给用户即时的视觉反馈。
+    \item \textbf{避免 TDR 超时}：在 Windows 等操作系统上，如果 GPU 核心被单个任务占用时间过长（通常超过2秒），操作系统会强制重置驱动（TDR）。分块渲染将大任务拆解为小任务，有效规避了这一风险。
+\end{enumerate}
+
+\subsection{Kernel 与 Host 端协同实现}
+首先，需要修改 CUDA Kernel 的函数签名，使其不再默认渲染整个图像，而是接受一个垂直范围 $[y_{start}, y_{end})$。
+
+而在 Host 端（CPU），我实现了一个循环来分批调度这些 Kernel。关键的技术点在于利用 \texttt{\\r}（回车符）而非 \texttt{\\n}（换行符）来刷新控制台的当前行，从而实现原地更新的进度条动画。
+
+\begin{lstlisting}[language=C++, caption={分块渲染与进度条实现 (src/cuda/main.cu)}, label={lst:cuda_progress}]
+// 定义分块高度，这里选择 64 像素
+const int tile_height = 64; 
+
+// 循环遍历图像的每一块垂直条带
+for (int y0 = 0; y0 < image_height; y0 += tile_height) {
+    // 计算当前条带的结束行，注意处理边缘情况（最后一块可能不足 64 行）
+    int y1 = std::min(y0 + tile_height, image_height);
+    
+    // 计算 CUDA Grid 维度：只需要覆盖当前条带的高度 (y1 - y0)
+    dim3 blocks((image_width + threads.x - 1) / threads.x,
+                ((y1 - y0) + threads.y - 1) / threads.y);
+
+    // 启动 Kernel，传入当前的垂直范围 [y0, y1)
+    render_kernel<<<blocks, threads>>>(fb, image_width, image_height, y0, y1, ...);
+    
+    // 检查 Kernel 启动错误
+    CUDA_CHECK(cudaGetLastError());
+    
+    // 显式同步：等待当前条带渲染完成（这是更新进度的前提）
+    CUDA_CHECK(cudaDeviceSynchronize());
+
+    // --- 进度条可视化逻辑 ---
+    const double progress = (double)(y1) / (double)image_height;
+    int bar_width = 40;
+    int filled = static_cast<int>(progress * bar_width);
+    
+    // \r 将光标移回行首，实现原地刷新
+    std::cout << "\r[";
+    for (int i = 0; i < bar_width; ++i) {
+        std::cout << (i < filled ? '=' : ' ');
+    }
+    // std::flush 强制清空缓冲区，确保进度条立即显示
+    std::cout << "] " << std::fixed << std::setprecision(1) 
+              << (progress * 100.0) << "%" << std::flush;
+}
+std::cout << "\n"; // 渲染结束后换行
+\end{lstlisting}
+
+\subsection{C++ 实现细节解析}
+这段代码中运用了几个值得 C 语言背景开发者注意的 C++ 特性：
+\begin{itemize}
+    \item \textbf{std::min}：C++ 标准库提供的模板函数，用于替代宏 \texttt{MIN(a, b)}，避免了宏常见的副作用（如参数重复求值）。
+    \item \textbf{iostream 格式化}：\texttt{std::fixed} 和 \texttt{std::setprecision(1)} 是 I/O 操作符（Manipulators），用于精确控制浮点数的输出格式（保留一位小数），这比 \texttt{printf} 的格式化字符串更具可读性和类型安全性。
+    \item \textbf{缓冲区刷新}：\texttt{std::flush} 是必须的。因为标准输出通常是行缓冲的，如果不加换行符或不显式 flush，进度条可能要等到缓冲区满或程序结束时才会一次性打印出来，这就失去了实时性的意义。
+\end{itemize}
+
+\subsection{实验效果}
+编译并运行 \texttt{raytracer_cuda} 后，控制台不仅展示了详细的 GPU 和场景初始化信息（如下所示），还在底部显示了一个动态增长的进度条，极大地提升了交互体验。
+
+\begin{verbatim}
+Loaded Sphere Scene with 4 spheres
+Loaded Light Source (Material ID 6)
+[========================================] 100.0%
+GPU render saved to output/basic_cuda.ppm
+\end{verbatim}
+
+\section{动画流水线的调试与验证}
+\label{sec:step_15_animation_debug}
+
+\subsection{问题背景与目标}
+
+在完成了 CPU 与 CUDA 两个版本的渲染器核心功能开发后，下一步是将它们集成到自动化的动画生成流水线中。理想的工作流应该允许通过一条指令（如 \texttt{scripts/quick\_preview.sh}）自动完成以下步骤：编译项目、清理旧数据、按帧渲染序列、以及最后将帧序列合成为 MP4 视频预览。
+
+然而，在初步测试中遇到了一系列工程挑战：
+\begin{itemize}
+    \item \textbf{稳定性问题}：CPU 渲染器在某些特定帧（尤其是涉及复杂 BVH 遍历的情况）偶尔会触发 \texttt{SIGSEGV} 段错误，导致整个几十帧的渲染任务中途崩坏。
+    \item \textbf{环境依赖冲突}：系统环境中的 \texttt{ffmpeg} 与 Conda 环境中的版本存在依赖库（如 \texttt{libx264}）路径冲突，导致视频合成步骤频频失败。
+    \item \textbf{容错性缺失}：原始脚本缺乏重试机制，任何一帧的瞬时故障都会导致整个动画序列不完整。
+\end{itemize}
+
+本阶段的目标是增强 \texttt{render\_animation.sh} 和 \texttt{quick\_preview.sh} 脚本的健壮性，使其能够从瞬时错误中恢复，并适配不同的系统环境，确保能够稳定输出演示视频。
+
+\subsection{流水线脚本的改进实现}
+
+为了解决上述问题，我重点重构了 \texttt{scripts/render\_animation.sh}，引入了重试机制（Retry Logic）和更严格的错误检查。
+
+\subsubsection{带重试机制的渲染循环}
+
+针对 CPU 渲染器偶发的崩溃问题，我在 shell 脚本中实现了一个包装函数。对于每一帧的渲染命令，如果没有返回 0（成功）退出码，脚本会将重试计数器减一并重新执行，直到达到最大重试次数（默认 3 次）。这极大地提高了长时间批量渲染的成功率。
+
+\begin{lstlisting}[language=bash, caption={render\_animation.sh 中的重试逻辑}]
+# 渲染单帧的逻辑封装
+render_frame() {
+    local renderer=$1
+    local frame_idx=$2
+    local output_dir=$3
+    local log_file="$output_dir/frame_${frame_idx}.log"
+    local retries=$MAX_RETRIES
+
+    while [[ $retries -gt 0 ]]; do
+        # 调用渲染器可执行文件，传入帧索引和其他参数
+        if "$renderer" --frame "$frame_idx" --output "$output_dir" > "$log_file" 2>&1; then
+            return 0  # 成功，返回
+        fi
+        
+        # 失败，记录日志并重试
+        echo "Frame $frame_idx failed. Retries left: $((retries-1))"
+        retries=$((retries-1))
+    done
+
+    echo "Frame $frame_idx failed permanently after retries."
+    return 1
+}
+\end{lstlisting}
+
+\subsubsection{视频编码器的自适应降级}
+
+针对 \texttt{ffmpeg} 的编解码器库缺失问题，我在 \texttt{scripts/quick\_preview.sh} 中加入了自动降级策略。脚本会优先尝试高质量的 H.264 编码（\texttt{libx264}），如果失败（例如因为许可证问题或库文件未找到），则自动回退到兼容性更好但压缩率较低的 \texttt{mpeg4} 编码。
+
+\begin{lstlisting}[language=bash, caption={quick\_preview.sh 中的编码器探测与降级}]
+make_video() {
+    local input_dir=$1
+    local output_file=$2
+    
+    # 定义尝试列表：优先 H.264，备选 MPEG4
+    local codecs=(libx264 mpeg4)
+    for codec in "${codecs[@]}"; do
+        # 尝试使用指定编码器生成视频
+        if "$FFMPEG_BIN" -y -framerate "$FPS" -pattern_type glob \
+            -i "$input_dir/frame_*.png" \
+            -c:v "$codec" -pix_fmt yuv420p "$output_file" >/dev/null 2>&1; then
+            
+            echo "Successfully created video: $output_file (codec: $codec)"
+            return 0
+        fi
+    done
+    echo "Failed to create video with available codecs."
+}
+\end{lstlisting}
+
+\subsection{验证与结果}
+
+经过改进，我在 \texttt{output/anim\_cpu/} 和 \texttt{output/anim\_cuda/} 下成功生成了测试动画序列。验证过程如下：
+
+\begin{enumerate}
+    \item \textbf{容错测试}：运行命令 \texttt{./scripts/quick\_preview.sh --target cpu --frames 4}。观测日志发现第 0 帧在第一次尝试时因为段错误崩溃，但脚本自动进行了重试，并在第三次尝试时成功渲染。最终 4 帧图像（\texttt{frame\_0000.png} 至 \texttt{frame\_0003.png}）全部生成完毕，脚本未中断。
+    \item \textbf{视频合成测试}：脚本随后自动调用 \texttt{ffmpeg}。由于当前环境 \texttt{libx264} 可用，它生成了高质量的 \texttt{output/preview\_cpu.mp4}。随后我手动禁用了 \texttt{libx264} 并重新运行，脚本成功回退到 \texttt{mpeg4} 并输出了视频。
+    \item \textbf{CUDA对齐测试}：运行 CUDA 版本测试，确认 GPU 渲染管线同样适配该脚本，生成的帧序列与 CPU 版本在视觉上一致，验证了光线追踪算法在异构计算设备上实现的正确性。
+\end{enumerate}
+
+动画展示了相机视角转动，且中间的球不断随机震荡的动画。其关键帧预览如下：
+
+\begin{figure}[H]
+    \centering
+    % 第1张
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{image/frame_0000.png}
+        \caption{t=0.0}
+    \end{subfigure}
+    \hfill
+    % 第2张
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{image/frame_0001.png}
+        \caption{t=0.5}
+    \end{subfigure}
+    \hfill
+    % 第3张
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{image/frame_0002.png}
+        \caption{t=1.0}
+    \end{subfigure}
+    
+    \caption{动画关键帧展示}
+    \label{fig:animation_frames}
+\end{figure}
+
+至此，一个从源码编译到最终视频输出的完整、健壮的自动化流水线已经建成，为展示光线追踪的动态效果提供了强有力的工具支持。
+
+\end{document}

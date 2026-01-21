@@ -1,0 +1,51 @@
+# Compiled binaries and build artifacts
+build/
+bin/
+lib/
+*.o
+*.a
+*.so
+*.dylib
+
+# Editor/IDE specific files
+.vscode/
+.idea/
+.clang-format
+*.user
+*.suo
+*.vcproj.user
+*.DS_Store
+*~
+#*#
+*.swp
+*.swo
+
+# Caches
+.cache/
+CMakeCache.txt
+CMakeFiles/
+compile_commands.json
+install_manifest.txt
+CTestTestfile.cmake
+_deps/
+
+# External Libraries
+external/
+
+# Test Models
+assets/
+
+# Test output directories
+output/
+output_edge/
+
+# Logs and temporary files
+*.log
+*.tmp
+tmp/
+.tmp_doc/
+
+# My generated script
+run_simplification_tests.sh
+run_edge_tests.sh
+

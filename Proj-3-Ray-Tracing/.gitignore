@@ -1,0 +1,65 @@
+# Build trees and generated cmake metadata
+/build/
+/build_asan/
+/CMakeFiles/
+/CMakeCache.txt
+/cmake_install.cmake
+/compile_commands.json
+/Makefile
+cmake-build-*/
+
+# Local caches and scratch space
+/.cache/
+/.tmp_doc/
+*.tmp
+
+# Object files and compiler outputs
+*.o
+*.obj
+*.pdb
+*.lib
+*.exp
+*.ilk
+*.dll
+*.exe
+*.so
+*.dylib
+*.a
+
+# CUDA intermediate artifacts
+*.ptx
+*.cubin
+*.fatbin
+*.ptxas.cudafe*
+*.cudafe*
+*.cu.d
+*.cudafe1.cpp
+*.cudafe2.cpp
+*.gpu
+*.sass
+*.nvvm
+*.nvvp
+*.nsight-reports/
+*.prof
+
+# Editor and tooling settings
+.vscode/
+.idea/
+.DS_Store
+
+# Latex build intermediates (keep final pdf only)
+experiment_report/**/*.aux
+experiment_report/**/*.log
+experiment_report/**/*.out
+experiment_report/**/*.toc
+experiment_report/**/*.synctex.gz
+experiment_report/**/*.fdb_latexmk
+experiment_report/**/*.fls
+experiment_report/**/*.lof
+experiment_report/**/*.lot
+experiment_report/**/*.bbl
+experiment_report/**/*.blg
+experiment_report/**/*.run.xml
+experiment_report/**/*.bcf
+experiment_report/**/*.nav
+experiment_report/**/*.snm

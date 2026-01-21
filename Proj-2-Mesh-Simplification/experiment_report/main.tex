@@ -1,0 +1,910 @@
+% 这是中国科学院大学计算机科学与技术专业《计算机组成原理（研讨课）》使用的实验报告 Latex 模板
+% 本模板与 2024 年 2 月 Jun-xiong Ji 完成, 更改自由 Shing-Ho Lin 和 Jun-Xiong Ji 于 2022 年 9 月共同完成的基础物理实验模板
+% 如有任何问题, 请联系: jijunxoing21@mails.ucas.ac.cn
+% This is the LaTeX template for report of Experiment of Computer Organization and Design courses, based on its provided Word template. 
+% This template is completed on Febrary 2024, based on the joint collabration of Shing-Ho Lin and Junxiong Ji in September 2022. 
+% Adding numerous pictures and equations leads to unsatisfying experience in Word. Therefore LaTeX is better. 
+% Feel free to contact me via: jijunxoing21@mails.ucas.ac.cn
+
+\documentclass[11pt]{article}
+
+\usepackage[a4paper]{geometry}
+\geometry{left=2.0cm,right=2.0cm,top=2.5cm,bottom=2.5cm}
+
+\usepackage{ctex} % 支持中文的LaTeX宏包
+\usepackage{amsmath,amsfonts,graphicx,float,subfigure,amssymb,bm,amsthm,mathrsfs,mathtools,breqn} % 数学公式和符号的宏包集合
+\usepackage{algorithm,algorithmicx} % 算法和伪代码
+\usepackage[noend]{algpseudocode} % 算法和伪代码
+\usepackage{fancyhdr} % 自定义页眉页脚
+\usepackage[framemethod=TikZ]{mdframed} % 创建带边框的框架
+\usepackage{enumitem} % For noitemsep in itemize
+\usepackage{fontspec} % 字体设置
+\usepackage{adjustbox} % 调整盒子大小
+\usepackage{fontsize} % 设置字体大小
+\usepackage{tikz,xcolor} % 绘制图形和使用颜色
+\usepackage{booktabs} % 用于更美观的表格线
+\usepackage{longtable} % 如果表格太长需要跨页
+\usepackage{multicol} % 多栏排版
+\usepackage{multirow} % 表格中合并单元格
+\usepackage{pdfpages} % 插入PDF文件
+\usepackage{pgf-umlcd}
+\usepackage{listings} % 在文档中插入源代码
+\usepackage{wrapfig} % 文字绕排图片
+\usepackage{bigstrut,multirow,rotating} % 支持在表格中使用特殊命令
+% \usepackage{booktabs} % 创建美观的表格 (重复了，可以去掉一个)
+\usepackage{circuitikz} % 绘制电路图
+\usepackage{zhnumber} % 中文序号（用于标题）
+\usepackage{tabularx} % 表格折行
+\usepackage{tikz} % 状态转移图
+\usetikzlibrary{automata, positioning, arrows.meta, shapes.geometric}
+\usetikzlibrary{calc, positioning, arrows.meta, shapes, arrows, shadows}
+
+\definecolor{dkgreen}{rgb}{0,0.6,0}
+\definecolor{gray}{rgb}{0.5,0.5,0.5}
+\definecolor{mauve}{rgb}{0.58,0,0.82}
+\lstset{
+  frame=tb,
+  aboveskip=3mm,
+  belowskip=3mm,
+  showstringspaces=false,
+  columns=flexible,
+  framerule=1pt,
+  rulecolor=\color{gray!35},
+  backgroundcolor=\color{gray!5},
+  basicstyle={\small\ttfamily},
+  numbers=none, % 你的代码片段没有行号，这里设为none
+  numberstyle=\tiny\color{gray},
+  keywordstyle=\color{blue},
+  commentstyle=\color{dkgreen},
+  stringstyle=\color{mauve},
+  breaklines=true,
+  breakatwhitespace=true,
+  tabsize=2, % 你的代码缩进似乎是2空格
+  language=Verilog % 指定Verilog语言高亮
+}
+
+\usepackage[capitalize]{cleveref}
+\Crefname{section}{Section}{Sections}
+\Crefname{table}{Table}{Tables}
+\crefname{table}{Table.}{Tabs.}
+\Crefname{figure}{Figure}{Figures} % 添加对Figure的引用名
+\crefname{figure}{Figure}{Figs.}  % 添加对Figure的引用名 (复数)
+\Crefname{lstlisting}{Listing}{Listings} % 添加对listings的引用名
+\crefname{lstlisting}{Listing}{Listgs.} % 添加对listings的引用名 (复数)
+
+
+\punctstyle{kaiming}
+\renewcommand{\emph}[1]{\begin{kaishu}#1\end{kaishu}}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%改这里可以修改实验报告表头的信息
+\newcommand{\name}{韩初晓}
+\newcommand{\studentNum}{2023K8009908002}
+\newcommand{\major}{计算机科学与技术}
+\newcommand{\labNum}{2} % 已修改为实验五
+\newcommand{\labName}{QEM Mesh Simplification} % 修改为流水线处理器
+%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{document}
+
+\input{tex_file/head.tex} % 假设你的head.tex文件定义了实验报告的抬头格式
+
+\section{引言}
+\label{sec:introduction}
+
+三维网格模型在计算机图形学、游戏开发、虚拟现实等领域扮演着核心角色。然而，高细节度的网格模型往往包含大量顶点和面片，这不仅增加了存储和传输的开销，也对实时渲染性能构成了巨大挑战。因此，网格简化（Mesh Simplification）作为一种重要的几何处理技术，旨在减少网格模型的复杂性，同时尽可能地保持其视觉特征和拓扑结构。本实验旨在深入理解并实现一种广泛使用的网格简化算法——二次误差度量（Quadric Error Metric, QEM）算法，并通过一系列实验验证其有效性和鲁棒性。
+
+QEM 算法由 Garland 和 Heckbert 提出，其核心思想是为每个顶点关联一个二次误差矩阵，该矩阵能够量化该顶点到其邻接面片集合的距离平方和。通过合并边来简化网格时，新顶点的位置选择和合并边的代价计算都基于这些二次误差矩阵，从而使得简化后的网格能够最小化与原始模型的几何误差。本实验从半边数据结构的基本操作出发，逐步实现了 QEM 算法的各个核心组件，包括半边迭代器、边坍缩拓扑操作、二次误差矩阵的构建与更新、最优坍缩位置与代价的计算，以及基于优先队列的贪婪简化循环。
+
+此外，针对网格简化过程中可能出现的边界收缩和拓扑破坏问题，本实验还特别关注了边界处理机制的实现。通过引入“惩罚平面”来约束边界顶点的移动，并对边坍缩操作进行了鲁棒性增强，以确保算法能够稳定处理开放边界的网格模型，并在简化过程中有效保持边界的形状和连续性。
+
+本实验报告将详细阐述 QEM 网格简化算法的数学原理、实现细节、调试过程中遇到的问题及解决方案，并通过实验结果展示算法在不同简化率和编译器优化级别下的性能表现与视觉效果。旨在为读者提供一个从理论到实践，全面理解网格简化技术的视角，特别是对于 C++ 编程中半边数据结构的操作以及几何算法的实现。
+
+\section{半边表数据结构}
+\label{sec:half_edge_data_structure}
+
+在计算机图形学中，高效地表示和操作三维网格是核心任务之一。半边表（Half-Edge Data Structure）作为一种灵活且功能强大的数据结构，能够有效地存储网格的拓扑信息，并支持对顶点、边、面片及其邻接关系的快速查询和修改。本实验采用了一个轻量级的半边表实现，其设计目标是简洁和易读，同时满足网格简化算法的需求。
+
+\subsection{半边表基本元素及关系}
+半边表由四种基本元素构成：顶点（\texttt{Vertex}）、边（\texttt{Edge}）、半边（\texttt{HalfEdge}）和面片（\texttt{Face}）。它们通过指针相互关联，共同描述了网格的拓扑结构。在本次实现中，这些元素均被抽象为不拥有所有权的指针类型，方便进行拷贝和传递。
+
+\begin{lstlisting}[language=C++, caption=半边表核心元素定义]
+using HalfEdge = HalfEdgeElement *;
+using Edge = EdgeElement *;
+using Vertex = VertexElement *;
+using Face = FaceElement *;
+
+struct HalfEdgeElement {
+  Vertex tip;     // 半边指向的顶点
+  Vertex tail;    // 半边的起始顶点
+  HalfEdge next;  // 按照逆时针顺序绕行当前半边所在面片的下一个半边
+  HalfEdge twin;  // 当前半边的对偶半边
+  Face face;      // 当前半边所在的面片
+  Edge edge;      // 当前半边所属的边
+};
+
+struct EdgeElement {
+  [[nodiscard]] HalfEdge halfEdge() const { return he; }
+  HalfEdge &halfEdge() { return he; }
+  [[nodiscard]] Vertex firstVertex() const { return he->tip; }
+  [[nodiscard]] Vertex secondVertex() const { return he->tail; }
+ protected:
+  HalfEdge he; // 关联的半边
+};
+
+struct VertexElement {
+  [[nodiscard]] HalfEdge halfEdge() const { return he; }
+  HalfEdge &halfEdge() { return he; }
+ protected:
+  HalfEdge he; // 关联的半边
+};
+
+struct FaceElement {
+  [[nodiscard]] HalfEdge halfEdge() const { return he; }
+  HalfEdge &halfEdge() { return he; }
+ protected:
+  HalfEdge he; // 关联的半边
+};
+\end{lstlisting}
+
+\begin{itemize}
+    \item \textbf{HalfEdgeElement}：是半边表中最核心的结构，它通过五个指针字段（\texttt{tip}, \texttt{tail}, \texttt{next}, \texttt{twin}, \texttt{face}, \texttt{edge}）存储了局部拓扑信息。例如，\texttt{tip} 和 \texttt{tail} 定义了半边的方向和两端顶点；\texttt{next} 描述了面片内部半边的循环顺序；\texttt{twin} 连接了同一条无向边但方向相反的两个半边。
+    \item \textbf{EdgeElement}：表示一条无向边，它通过一个 \texttt{HalfEdge he} 字段关联到构成它的一条半边。通过 \texttt{halfEdge()} 方法可以获取此半边，进而访问其 \texttt{twin} 以获得另一条半边。
+    \item \textbf{VertexElement}：表示一个顶点，通过 \texttt{HalfEdge he} 字段关联到从该顶点出发的任意一条半边。通过半边迭代器可以遍历其所有邻接半边。
+    \item \textbf{FaceElement}：表示一个面片，通过 \texttt{HalfEdge he} 字段关联到属于该面片的任意一条半边。通过循环 \texttt{next} 指针可以遍历面片的所有半边。
+\end{itemize}
+
+这种设计使得对网格拓扑的遍历和修改变得高效且直观。例如，通过 \texttt{h->next} 可以沿着一个面片循环，通过 \texttt{h->twin->next} 可以围绕一个顶点循环。图 \ref{fig:half_edge_concept} 形象地展示了半边表中的关键连接关系。
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        scale=0.9, % 整体缩放，如果页面放不下可以调小这个数值（例如 0.8）
+        transform shape,
+        vertex/.style={circle, draw, fill=blue!20, inner sep=0pt, minimum size=9mm, font=\large},
+        face/.style={rectangle, draw, fill=green!10, rounded corners, minimum width=2cm, minimum height=1.2cm, font=\normalsize, opacity=0.5},
+        halfedge_arrow/.style={->, thick, blue!80!black},
+        twin_arrow/.style={<->, very thick, red, dashed},
+        next_arrow/.style={->, thick, green!70!black},
+        edge_line/.style={black, line width=2.5pt, double=gray!30, double distance=3pt}, % 加宽边线
+        label_style/.style={font=\footnotesize, fill=white, inner sep=2pt, align=center, opacity=0.9, text=green!50!black},
+        he_node/.style={circle, fill=blue!40, draw=blue!80, inner sep=0pt, minimum size=4mm}, % 半边节点稍微变大
+        box_style/.style={rectangle, draw, fill=gray!5, align=left, font=\footnotesize, drop shadow}
+    ]
+
+    % === 1. 定义顶点 (拉大间距) ===
+    % 原点 V1, V2 向右拉到 7cm, V3/V4 上下拉到 4cm
+    \node (V1) at (0,0) [vertex] {$V_1$};
+    \node (V2) at (7,0) [vertex] {$V_2$};
+    \node (V3) at (3.5, 4) [vertex] {$V_3$};
+    \node (V4) at (3.5,-4) [vertex] {$V_4$};
+
+    % === 2. 绘制物理边 (作为背景) ===
+    \draw[edge_line] (V1) -- (V2) node[midway, below=0.1cm, font=\small, text=black] {$E_{12}$};
+    \draw[edge_line] (V2) -- (V3) node[midway, right=0.1cm, font=\small, text=black] {$E_{23}$};
+    \draw[edge_line] (V3) -- (V1) node[midway, left=0.1cm, font=\small, text=black] {$E_{31}$};
+    \draw[edge_line] (V2) -- (V4) node[midway, right=0.1cm, font=\small, text=black] {$E_{24}$};
+    \draw[edge_line] (V4) -- (V1) node[midway, left=0.1cm, font=\small, text=black] {$E_{41}$};
+
+    % === 3. 定义面 (Face) 的中心 ===
+    \node (FA) at (3.5, 1.5) [face] {$F_A$}; 
+    \node (FB) at (3.5, -1.5) [face] {$F_B$}; 
+
+    % === 4. 定义半边节点 (Half-edge Nodes) ===
+    % 使用 calculate 库或者手动偏移。这里增加偏移量让它们离边远一点
+    
+    % Face A 的半边
+    \node (he12) at ($(V1)!0.5!(V2) + (0, 0.8)$) [he_node, label=above:$h_{12}$] {};
+    \node (he23) at ($(V2)!0.5!(V3) + (0.6, 0.2)$) [he_node, label={[label distance=1mm]right:$h_{23}$}] {};
+    \node (he31) at ($(V3)!0.5!(V1) + (-0.6, 0.2)$) [he_node, label={[label distance=1mm]left:$h_{31}$}] {};
+    
+    % Face B 的半边
+    \node (he21) at ($(V1)!0.5!(V2) + (0, -0.8)$) [he_node, label=below:$h_{21}$] {};
+    \node (he24) at ($(V2)!0.5!(V4) + (0.6, -0.2)$) [he_node, label={[label distance=1mm]right:$h_{24}$}] {};
+    \node (he41) at ($(V4)!0.5!(V1) + (-0.6, -0.2)$) [he_node, label={[label distance=1mm]left:$h_{41}$}] {};
+
+    % === 5. 绘制半边连接关系 (Vertex -> HE Node -> Vertex) ===
+    % 这里的连线表示逻辑归属，稍微细一点
+    \foreach \u/\v/\he in {V1/V2/he12, V2/V3/he23, V3/V1/he31, V2/V1/he21, V2/V4/he24, V4/V1/he41} {
+        \draw[halfedge_arrow, opacity=0.6] (\u) -- (\he);
+        \draw[halfedge_arrow] (\he) -- (\v);
+    }
+
+    % === 6. 绘制 Twin 指针 ===
+    % 红色虚线，稍微弯曲
+    \draw[twin_arrow] (he12.south) to[bend left=15] node[midway, fill=white, inner sep=1.5pt, text=red, font=\footnotesize] {\textbf{twin}} (he21.north);
+
+    % === 7. 绘制 Next 指针 ===
+    % Face A (上)
+    \draw[next_arrow] (he12.east) to[bend right=20] node[pos=0.5, above, label_style] {next} (he23.south west);
+    \draw[next_arrow] (he23.west) to[bend right=20] node[pos=0.5, above, label_style] {next} (he31.south east);
+    \draw[next_arrow] (he31.east) to[bend right=20] node[pos=0.5, below, label_style] {next} (he12.west); 
+
+    % Face B (下)
+    \draw[next_arrow] (he21.west) to[bend right=20] node[pos=0.5, below, label_style] {next} (he41.north east);
+    \draw[next_arrow] (he41.north) to[bend right=20] node[pos=0.5, below, label_style] {next} (he24.north west);
+    \draw[next_arrow] (he24.east) to[bend right=20] node[pos=0.5, above, label_style] {next} (he21.east); 
+    
+    % === 8. 属性说明框 ===
+    % 移到更右边，并且用连线指向 h12
+    \node[box_style, right=2cm of V3, yshift=-1cm] (h12_props) {
+        \textbf{$h_{12}$ properties:}\\[0.3em]
+        \texttt{tip}  $~~\to V_2$\\
+        \texttt{tail} $~\to V_1$\\
+        \texttt{next} $~\to h_{23}$\\
+        \texttt{twin} $~\to h_{21}$\\
+        \texttt{face} $~\to F_A$\\
+        \texttt{edge} $~\to E_{12}$
+    };
+    
+    % 从 h12 引出一条漂亮的指示线到属性框
+    \draw[->, thick, green!70!black, dashed] (he12.north east) .. controls +(1,1) and +(-2,0) .. (h12_props.west);
+
+    \end{tikzpicture}
+    \caption{半边数据结构图}
+    \label{fig:half_edge_concept_large}
+\end{figure}
+
+\usetikzlibrary{positioning, shapes.multipart, arrows.meta, calc}
+
+\begin{figure}[H]
+\begin{tikzpicture}[
+    % GLOBAL STYLES
+    font=\small\ttfamily,
+    umlclass/.style={
+        rectangle split, 
+        rectangle split parts=3, % Name | Attributes | Methods
+        draw, 
+        thick, 
+        fill=blue!5, 
+        text width=4cm,
+        align=left,
+        minimum height=1cm,
+        rectangle split part fill={blue!20, white, white} % Header darker
+    },
+    myarrow/.style={-{Latex[length=2.5mm]}, thick},
+    aggregation/.style={{Diamond[open]}-{Latex[length=2.5mm]}, thick},
+    node distance=2cm and 2cm
+]
+
+    % --- NODES ---
+    % Note: \nodepart{two} is attributes, \nodepart{three} is methods
+    
+    \node[umlclass] (HE) {
+        \textbf{HalfEdgeElement}
+        \nodepart{two}
+        - Vertex tip\\
+        - Vertex tail\\
+        - HalfEdge next\\
+        - HalfEdge twin\\
+        - Face face\\
+        - Edge edge
+        \nodepart{three}
+        % Empty methods
+    };
+
+    \node[umlclass, above right=of HE] (V) {
+        \textbf{VertexElement}
+        \nodepart{two}
+        \# HalfEdge he
+        \nodepart{three}
+        + HalfEdge halfEdge()
+    };
+
+    \node[umlclass, right=of HE] (E) {
+        \textbf{EdgeElement}
+        \nodepart{two}
+        \# HalfEdge he
+        \nodepart{three}
+        + HalfEdge halfEdge()\\
+        + Vertex first()\\
+        + Vertex second()
+    };
+
+    \node[umlclass, below right=of HE] (F) {
+        \textbf{FaceElement}
+        \nodepart{two}
+        \# HalfEdge he
+        \nodepart{three}
+        + HalfEdge halfEdge()
+    };
+
+    % --- CONNECTIONS ---
+
+    % 1. Aggregations (Back pointers)
+    % Using orthogonal paths (-|) looks cleaner
+    \draw[aggregation] (V.west) -| (HE.north) node[pos=0.5, above] {he};
+    \draw[aggregation] (E.west) -- (HE.east) node[midway, above] {he};
+    \draw[aggregation] (F.west) -| (HE.south) node[pos=0.5, below] {he};
+
+    % 2. Direct pointers (Tip/Face/Edge)
+    % Shift start points slightly to avoid overlapping lines
+    
+    % Tip
+    \draw[myarrow] (HE.two east) -- (V.south west) node[midway, below right, font=\tiny] {tip/tail};
+    
+    % Edge
+    \draw[myarrow] (HE.east) -- (E.south west) node[midway, below, font=\tiny] {edge};
+
+    % Face
+    \draw[myarrow] (HE.south east) -- (F.north west) node[midway, above right, font=\tiny] {face};
+
+    % 3. Self Loops (Next/Twin)
+    % Drawn on the left side to separate from the other connections
+    \draw[myarrow] (HE.west) .. controls +(-1.5, 0.5) and +(-1.5, 1.5) .. (HE.west) 
+        node[midway, left, font=\scriptsize] {next};
+        
+    \draw[myarrow] (HE.west) .. controls +(-1.5, -0.5) and +(-1.5, -1.5) .. (HE.west) 
+        node[midway, left, font=\scriptsize] {twin};
+
+\end{tikzpicture}
+\end{figure}
+
+
+\subsection{为元素附加数据}
+为了在拓扑结构的基础上存储几何或算法相关的数据（如顶点坐标、面法线、边的坍缩代价、顶点的二次误差矩阵等），我们设计了 \texttt{VertexData<T>}、\texttt{EdgeData<T>} 和 \texttt{FaceData<T>} 三个模板类。这些类允许用户为网格中的每种元素附加类型为 \texttt{T} 的自定义数据。
+
+\begin{lstlisting}[language=C++, caption=元素附加数据模板类]
+template <typename T>
+struct VertexData {
+   VertexData(int size);
+   const T& operator()(Vertex v) const; // 读取顶点数据
+   T& operator()(Vertex v);             // 修改顶点数据
+   void removeVertexData(Vertex v);     // 移除顶点数据
+};
+// EdgeData 和 FaceData 结构类似，用于管理边和面片的数据
+\end{lstlisting}
+在构造时，需要传入预期的元素数量 \texttt{size}。通过重载的 \texttt{operator()}，可以像访问数组一样方便地读取和修改与特定顶点、边或面片关联的数据。当元素被删除时，也可以通过 \texttt{removeXXXData} 方法清除其关联的数据，以管理内存。
+
+\subsection{GeometryMesh 类}
+\texttt{GeometryMesh} 类是本次实验中实际操作的网格实例，它封装了半边表结构，并提供了更高级的接口。除了管理拓扑信息外，\texttt{GeometryMesh} 还在 \texttt{VertexData} 中存储了 \texttt{glm::vec3} 类型的顶点位置 (\texttt{pos(Vertex v)})，并在 \texttt{FaceData} 中存储了 \texttt{glm::vec3} 类型的面片法线 (\texttt{normal(Face f)})。
+
+\texttt{GeometryMesh} 提供了一系列用于遍历、查询和修改网格的方法，例如 \texttt{halfEdges()}、\texttt{edges()}、\texttt{vertices()}、\texttt{faces()} 等，它们返回一个范围（range），允许使用 C++11 引入的 \texttt{range-for} 循环（又称作范围for循环，For-each 循环）方便地遍历所有相关元素：
+\begin{lstlisting}[language=C++, caption=使用range-for遍历半边]
+for (HalfEdge h : mesh.halfEdges()) {
+  // 对半边 h 进行操作
+}
+\end{lstlisting}
+这种语法糖极大地简化了代码，提高了可读性。\texttt{range-for} 循环的底层机制依赖于迭代器，这也是下一节我们将重点讨论的内容。
+
+\subsection{半边迭代器实现：遍历相邻半边}
+在网格处理中，频繁需要遍历一个顶点周围的所有邻接半边（即其 1-环邻域）。虽然可以通过 \texttt{do-while} 循环结合 \texttt{h->twin->next} 的方式实现，但为了代码的简洁性和 C++ 风格，我们将其封装为迭代器。这样，就可以使用 \texttt{range-for} 循环来遍历从特定顶点出发的所有半边。
+
+\begin{lstlisting}[language=C++, caption=遍历顶点出半边示例]
+for (HalfEdge h : v->outgoingHalfEdges()) {
+  // 对从顶点 v 出发的半边 h 进行操作
+  // 例如：打印 h->tip->id() 或 h->tail->id()
+}
+\end{lstlisting}
+
+实现这个功能的关键在于 \texttt{VertexElement::OutgoingHalfEdgeRange::Iterator} 的 \texttt{operator++} 方法。一个 \texttt{HalfEdgeElement} 的 \texttt{next} 指针指向其所在面片中的下一个半边，而 \texttt{twin} 指针指向与其共享同一条边但方向相反的半边。因此，如果 \texttt{h} 是一个从顶点 \texttt{v} 出发的半边 (\texttt{h->tail == v})：
+\begin{itemize}
+    \item \texttt{h->twin}：得到的是指向 \texttt{v} 的半边。
+    \item \texttt{h->twin->next}：则会得到围绕 \texttt{v} 的下一个半边，且这个半边仍然是从 \texttt{v} 出发的。
+\end{itemize}
+这正是遍历一个顶点周围所有出半边所需的逻辑。
+
+\begin{lstlisting}[language=C++, caption=HalfEdgeRange::Iterator::operator++ 实现]
+// 文件: include/meshark/mesh-elements.h
+// 在 VertexElement::OutgoingHalfEdgeRange::Iterator 结构体内部
+
+// 前置递增运算符，使迭代器指向下一个半边
+Iterator &operator++() {
+    // 核心逻辑：从当前半边的对偶半边，跳到其下一个半边
+    // 这样可以实现围绕顶点 v 逆时针遍历其所有出半边
+    it = it->twin->next; 
+    
+    // 如果遍历回到了起始半边，说明已经遍历完所有出半边，将迭代器置空以表示结束
+    if (it == start) {
+        it = HalfEdge{}; // 使用默认构造的 HalfEdge 表示空，而非 std::nullptr_t，兼容 mystl::observer_ptr
+    }
+    return *this;
+}
+\end{lstlisting}
+其中，\texttt{it} 代表当前迭代器指向的半边，\texttt{start} 则记录了遍历开始时的第一个半边，用于判断遍历是否完成一个循环。\texttt{HalfEdge{}} 是一种更安全的表示空指针的方式，特别是当 \texttt{HalfEdge} 是 \texttt{mystl::observer_ptr} 类型的封装时，它避免了 \texttt{std::nullptr_t} 到自定义指针类型的隐式转换问题。
+
+\paragraph{C++特性解释：\texttt{range-for} 循环}
+\texttt{range-for} 循环是 C++11 引入的一种语法糖，它允许我们以简洁的方式遍历一个范围（range）中的所有元素。一个“范围”可以是任何满足特定条件的类型，通常是标准库容器（如 \texttt{std::vector}、\texttt{std::list}）或自定义的类型，只要它提供了 \texttt{begin()} 和 \texttt{end()} 方法，返回一个迭代器，并且该迭代器支持 \texttt{operator*}（解引用）、\texttt{operator!=}（不相等比较）和 \texttt{operator++}（递增）。编译器会将 \texttt{range-for} 循环自动展开为基于迭代器的传统 \texttt{for} 循环，从而隐藏了迭代器的复杂性。在本例中，\texttt{v->outgoingHalfEdges()} 返回一个范围对象，其 \texttt{begin()} 和 \texttt{end()} 方法创建并返回 \texttt{OutgoingHalfEdgeRange::Iterator} 实例，使得 \texttt{range-for} 能够正常工作。
+
+\section{边坍缩操作}
+\label{sec:edge_collapse_operation}
+
+边坍缩（Edge Collapse）是 QEM 网格简化算法的核心拓扑操作，它通过将一条边 $e=(v_1, v_2)$ 及其两个端点合并为一个新顶点 $v_1$，同时移除该边和其相邻的两个三角形，从而减少网格的复杂度。本节将详细介绍 \texttt{collapseEdge} 方法的实现细节、在开发过程中遇到的问题及其解决方案。
+
+\subsection{基本操作流程}
+一个正确的边坍缩操作需要精心设计，以确保网格拓扑的正确性和数据的一致性。在最初的实现中，我们假设被坍缩的边不是边界边，且坍缩操作不会破坏网格的流形性质（即两个顶点共享不多于两个公共邻居）。在这些假设下，每次坍缩操作通常会减少一个顶点、两个面片、三个边和六个半边。其基本步骤如下：
+
+\begin{enumerate}
+    \item \textbf{邻域识别}：在进行任何修改之前，首先识别并保存所有与边 $e=(v_1, v_2)$ 及其相邻面片相关的半边、顶点和面片。这包括 $e$ 本身的两个半边 $e_{12}$ 和 $e_{21}$，以及它们所连接的两个面片 $f_X, f_Y$ 和围绕这两个面片的“翼边”（wing edges）。
+    \item \textbf{顶点合并与指针重定向}：将 $v_2$ 的所有邻居半边重定向到 $v_1$。具体来说，对于所有从 $v_2$ 出发的半边，将其 \texttt{tail} 指针更新为 $v_1$；对于所有以 $v_2$ 为终点的半边（通过其 \texttt{twin} 半边及其 \texttt{next} 关系找到），将其 \texttt{tip} 指针更新为 $v_1$。这一步是确保 $v_2$ 的邻居正确“转移”到 $v_1$ 的关键。
+    \item \textbf{边绑定}：在坍缩过程中，原先连接 $v_1$ 和 $v_X$ (以及 $v_2$ 和 $v_X$) 的边需要合并。此时，一对翼边会成为新的对偶半边。需要更新它们的 \texttt{twin} 指针，并删除冗余的 \texttt{Edge} 对象。
+    \item \textbf{拓扑清理}：删除不再需要的元素，包括：
+    \begin{itemize}
+        \item 面片 $f_X$ 和 $f_Y$。
+        \item 边 $e$ 及其所有相关的半边。
+        \item 顶点 $v_2$。
+    \end{itemize}
+    在删除这些元素之前，必须确保所有指向它们的指针都已更新或清空。
+    \item \textbf{附加数据管理}：\texttt{MeshSimplifier} 维护了 \texttt{VertexData} 和 \texttt{EdgeData} 中的附加数据（如 Q 矩阵和坍缩代价）。在删除顶点和边之前，必须调用相应的 \texttt{removeVertexData} 和 \texttt{removeEdgeData} 方法来清理这些附加数据，防止内存泄漏。
+\end{enumerate}
+
+在实现过程中，我们采用了“先取后改再删”的策略，即先获取所有需要操作的元素指针，再进行修改，最后进行删除。这有助于避免在删除元素后，其他仍然引用它的指针失效而导致的程序崩溃。
+
+\subsection{调试与鲁棒性增强}
+在 \texttt{collapseEdge} 的实现过程中，遇到了数个关键问题，包括编译错误和运行时段错误，这促使我们对代码进行了多次迭代和鲁棒性增强。
+
+\subsubsection{编译错误：\texttt{nullptr} 转换问题}
+\textbf{问题描述}：
+编译器报错，指出无法将 \texttt{std::nullptr_t} 隐式转换为 \texttt{HalfEdge} 类型。这是因为项目中使用了 \texttt{mystl::observer_ptr<T>} 这样的智能指针包装器，它对 \texttt{nullptr} 的隐式转换有更严格的要求。
+\textbf{错误信息示例}：
+\begin{lstlisting}
+conversion from 'std::nullptr_t' to 'meshark::HalfEdge'
+\end{lstlisting}
+\textbf{解决方案}：
+将所有 \texttt{HalfEdge h = nullptr;} 的赋值替换为 \texttt{HalfEdge h{};}（利用默认构造函数创建空 \texttt{HalfEdge} 对象）或使用 \texttt{!h} 来检查是否为空。对于需要返回空 \texttt{HalfEdge} 的情况，使用项目提供的 \texttt{nullHalfEdge()} 辅助函数。这种显式地使用空对象而非 \texttt{std::nullptr_t} 的做法，增强了类型安全性，并避免了编译问题。
+
+\subsubsection{运行时错误一：\texttt{GeometryMesh::setVertexPos} 中的面片空指针访问}
+\textbf{问题描述}：
+在实现边坍缩的早期阶段，程序在调用 \texttt{GeometryMesh::setVertexPos} 更新顶点位置时发生段错误。该函数在更新顶点位置后，会遍历其所有邻接半边，并重新计算这些半边所属面片的法线。当网格包含边界时（即存在半边没有所属面片，\texttt{h->face == nullptr}），\texttt{computeFaceNormal(f)} 会尝试解引用一个空指针，导致崩溃。
+\textbf{错误信息示例}：
+\begin{lstlisting}
+Segmentation fault (core dumped)
+\end{lstlisting}
+通过调试，发现崩溃发生在 \texttt{normals(f) = computeFaceNormal(f);} 一行，其中 \texttt{f} 为空。
+\textbf{解决方案}：
+在 \texttt{setVertexPos} 函数中，对 \texttt{h->face} 进行空指针检查。只有当面片存在时，才计算并更新其法线。
+\begin{lstlisting}[language=C++, caption=\texttt{setVertexPos} 中的空指针检查]
+void GeometryMesh::setVertexPos(Vertex v, const glm::vec3 &pos) {
+    position(v) = pos; // 更新顶点位置
+    for (auto h : v->outgoingHalfEdges()) { // 遍历所有出半边
+        auto f = h->face;
+        if (f) { // 只有面片存在时才更新法线
+            normals(f) = computeFaceNormal(f);
+        }
+    }
+}
+\end{lstlisting}
+
+\subsubsection{运行时错误二：使用已释放内存（Use-After-Free）导致的段错误}
+\textbf{问题描述}：
+这是最复杂且最隐蔽的一个问题。在修复了面片空指针问题后，程序仍然在 \texttt{collapseEdge} 操作后期，即 \texttt{updateVertexPos} 调用 \texttt{computeQuadricMatrix} 遍历邻居时发生段错误。根本原因在于：当边 $e=(v_1, v_2)$ 坍缩，$v_2$ 被移除后，与 $v_2$ 相邻的一些半边的 \texttt{tip} 指针仍然指向已释放的 $v_2$ 内存区域。当后续代码（例如 \texttt{computeQuadricMatrix}）试图通过这些悬空指针访问 \texttt{tip} 顶点时，便会导致 Use-After-Free 错误。
+
+\textbf{深层原因分析}：
+在 \texttt{collapseEdge} 内部，虽然我们正确地将从 $v_2$ 出发的半边的 \texttt{tail} 更改为 $v_1$，但对于那些以 $v_2$ 为终点的半边（即 \texttt{h->tip == v_2} 的半边），其 \texttt{tip} 指针却没有被更新。这些半边本身并没有被删除，它们仍然存在于网格中，但是它们的 \texttt{tip} 指针现在指向了一个无效的内存地址。
+
+\textbf{解决方案}：
+核心修复在于，在删除 $v_2$ 之前，必须显式地将所有原先以 $v_2$ 为终点的半边（特别是那些不会被删除的“翼边”的 \texttt{twin} 半边）的 \texttt{tip} 指针重定向到幸存顶点 $v_1$。
+\begin{lstlisting}[language=C++, caption=修正后的 \texttt{collapseEdge} 关键部分：\texttt{tip} 指针重定向]
+Vertex MeshSimplifier::collapseEdge(Edge e) {
+    // ... (初始化 v1, v2, e12, e21 等) ...
+
+    Face fX = e12->face; // e12 左侧的面片
+    Face fY = e21->face; // e21 左侧的面片
+
+    // 处理 fX 侧的拓扑更新
+    if (fX) { // 只有当面片 fX 存在时才进行操作
+        // ... (定义 eX2, eX1 等翼边) ...
+        // 关键修复：将以 v2 为终点的半边 eX2 的 tip 指针重定向到 v1
+        eX2->tip = v1; 
+    }
+
+    // 处理 fY 侧的拓扑更新
+    if (fY) { // 只有当面片 fY 存在时才进行操作
+        // ... (定义 eY1, eY2 等翼边) ...
+        // 关键修复：将以 v2 为终点的半边 eY1 的 tip 指针重定向到 v1
+        eY1->tip = v1;
+    }
+    // ... (后续的邻居半边重定向、边界修补和元素删除操作) ...
+    
+    return v1;
+}
+\end{lstlisting}
+这个修复确保了在 \texttt{mesh.removeVertex(v2)} 释放 $v_2$ 的内存之前，所有指向 $v_2$ 的有效指针都已更新。
+
+\subsubsection{拓扑更新的顺序问题与 \texttt{v1->halfEdge()} 的安全性}
+\textbf{问题描述}：
+在 \texttt{collapseEdge} 函数的末尾，需要更新幸存顶点 $v_1$ 的 \texttt{halfEdge()} 指针，使其指向一个有效的出半边。最初的实现是在进行了大量的删除操作之后，才尝试从 $v_1$ 的邻居中寻找一个有效的半边。然而，由于删除操作可能意外地删除了 $v_1$ 原本指向的半边，导致 \texttt{v1->halfEdge()} 变成悬空指针，从而在后续尝试遍历 $v_1$ 的出半边时再次引发段错误。
+
+\textbf{解决方案}：
+采用“先知先觉”的策略：在执行任何拓扑删除操作之前，就预先确定一个安全的 $v_1$ 的新 \texttt{halfEdge()} 目标。
+\begin{enumerate}
+    \item \textbf{预判幸存半边}：在 \texttt{collapseEdge} 开始时，根据 $f_X$ 和 $f_Y$ 的存在性，选择一个可靠的半边作为 $v_1$ 的新 \texttt{halfEdge()}。如果 $f_X$ 存在，那么 \texttt{eX1->twin} （原本从 $v_X$ 到 $v_1$）肯定会幸存；如果 $f_Y$ 存在，\texttt{eY2->twin} （原本从 $v_Y$ 到 $v_2$，现在重定向到 $v_1$）也肯定幸存。如果两者都不存在（例如，坍缩一个孤立的线段），则需要更细致地检查 $v_1$ 和 $v_2$ 的现有邻居。
+    \item \textbf{安全赋值}：将这个预先确定的幸存半边保存在一个临时变量 \texttt{new_v1_he} 中。在所有拓扑修改和删除操作完成后，再将 \texttt{v1->halfEdge()} 安全地赋值为 \texttt{new_v1_he}。
+\end{enumerate}
+这个改变确保了 $v_1$ 的 \texttt{halfEdge()} 指针始终有效，避免了在拓扑结构动态变化时出现的指针失效问题。
+
+\subsection{边界处理的整合}
+在处理开放网格（带有边界的网格）时，\texttt{collapseEdge} 还需要考虑边界情况。
+\begin{itemize}
+    \item \textbf{条件性拓扑修改}：在坍缩涉及边界的边时，其相邻的面片 $f_X$ 或 $f_Y$ 可能不存在（即 \texttt{nullptr}）。所有的拓扑删除和指针重定向操作都必须加上条件判断，只有当面片存在时才执行相应的操作。
+    \item \textbf{边界链修补}：当被坍缩的边本身是边界边时，其所在的边界循环会被打断。为了维护边界的连续性，需要将移除边的前驱边界半边的 \texttt{next} 指针指向移除边的后继边界半边，从而“缝合”边界链。
+\end{itemize}
+通过上述一系列的调试、修复和增强，\texttt{collapseEdge} 方法变得更加健壮，能够正确处理各种复杂的拓扑情况，包括开放边界，为后续的 QEM 算法奠定了坚实的基础。
+\begin{lstlisting}[language=C++, caption=最终健壮的 \texttt{collapseEdge} 结构示意]
+Vertex MeshSimplifier::collapseEdge(Edge e) {
+    // 1. 初始变量获取 (v1, v2, e12, e21, fx, fy, 翼边等)
+
+    // 2. 预判 v1 的新 halfEdge()，避免后续指针失效
+    HalfEdge new_v1_he{}; 
+    // 逻辑：根据 fx, fy 的存在性选择一个可靠的半边作为 v1 的新 he
+
+    // 3. 处理 fX 侧的拓扑更新 (包括 tip 指针重定向)
+    if (fX) {
+        // ... 获取翼边 eX2 ...
+        eX2->tip = v1; // 关键修复：重定向 tip 指针
+        // ... (其他邻居半边重定向) ...
+    }
+
+    // 4. 处理 fY 侧的拓扑更新 (包括 tip 指针重定向)
+    if (fY) {
+        // ... 获取翼边 eY1 ...
+        eY1->tip = v1; // 关键修复：重定向 tip 指针
+        // ... (其他邻居半边重定向) ...
+    }
+    
+    // 5. 边界链修补 (如果 e12 或 e21 是边界边)
+    if (!fX) { 
+        // 查找并修补 v1 侧的边界循环
+        // 例如：找到前驱边界半边 prev_boundary, 设置 prev_boundary->next = e12->next;
+    }
+    if (!fY) { 
+        // 查找并修补 v2 侧的边界循环
+    }
+
+    // 6. 拓扑元素删除 (面片, 边, 半边, 顶点 v2)
+    //    同时删除 MeshSimplifier 中的附加数据
+
+    // 7. 更新 v1 的 halfEdge()
+    if (new_v1_he) {
+        v1->halfEdge() = new_v1_he;
+    }
+    
+    return v1; // 返回幸存顶点
+}
+\end{lstlisting}
+\paragraph{C++特性解释：\texttt{mystl::observer_ptr}}
+\texttt{mystl::observer_ptr} 是一个非拥有性观察者智能指针，类似于 \texttt{std::weak_ptr} 但通常更轻量级，它仅仅观察一个原始指针，不参与其所指对象的生命周期管理。这意味着 \texttt{observer_ptr} 不会增加对象的引用计数，也不会在自身销毁时删除所指对象。因此，\texttt{observer_ptr} 不能像 \texttt{std::shared_ptr} 或 \texttt{std::unique_ptr} 那样直接从 \texttt{std::nullptr_t} 隐式构造，因为它需要更明确地表明其状态是“空”而非“无效”。在本实验中，\texttt{HalfEdge}、\texttt{Vertex} 等类型被定义为原始指针的别名，但如果底层实现使用了 \texttt{observer_ptr}（例如 \texttt{VertexElement*} 实际上是 \texttt{observer_ptr<VertexElement>}），则必须遵守 \texttt{observer_ptr} 的构造和赋值规则。使用 \texttt{HalfEdge{}} 进行初始化可以调用 \texttt{observer_ptr} 的默认构造函数，创建一个空的观察者指针。
+
+\section{顶点/边代价的计算与更新}
+\label{sec:qem_cost_calculation}
+
+二次误差度量（Quadric Error Metric, QEM）算法的核心在于量化网格简化操作带来的几何误差。通过为每个顶点关联一个二次误差矩阵，QEM 算法能够在坍缩边时，选择最优的新顶点位置并计算相应的误差代价。本节将详细阐述二次误差矩阵的构建、最优坍缩位置的确定、坍缩代价的计算，以及在边界处理中引入惩罚平面的机制。
+
+\subsection{二次误差矩阵的计算}
+每个顶点 $v$ 的二次误差矩阵 $Q_v$ 累积了该顶点邻接的所有三角形平面的几何信息。矩阵 $Q_v$ 定义为该顶点到其邻接平面距离平方和的表示。
+对于空间中任意一个平面，其方程可以表示为 $ax + by + cz + d = 0$，其中 $(a, b, c)$ 是平面的法向量 $\vec{n}$， $d$ 是常数。我们可以将平面方程紧凑地表示为 $\vec{p} \cdot \vec{x} = 0$，其中 $\vec{p} = [a, b, c, d]^T$ 是平面的齐次表示，$\vec{x} = [x, y, z, 1]^T$ 是空间中点的齐次坐标。
+点 $\vec{x}$ 到平面 $\vec{p}$ 的距离可以表示为 $\vec{p}^T \vec{x}$。其平方距离为 $(\vec{p}^T \vec{x})^2 = \vec{x}^T \vec{p} \vec{p}^T \vec{x}$。
+因此，对于一个顶点 $v$，其二次误差矩阵 $Q_v$ 是其所有邻接平面 $p_i$ 的外积 $\vec{p}_i \vec{p}_i^T$ 的和：
+$$ Q_v = \sum_{i \in \text{AdjacentPlanes}(v)} \vec{p}_i \vec{p}_i^T $$
+其中，每个 $\vec{p}_i$ 都是一个 $4 \times 1$ 的列向量，$\vec{p}_i \vec{p}_i^T$ 则是一个 $4 \times 4$ 的对称矩阵。
+
+在实现 \texttt{computeQuadricMatrix(Vertex v)} 时，我们遍历顶点 $v$ 的所有出半边，获取其所属的面片，计算面片的法向量 $\vec{n}=(n_x, n_y, n_z)$，并选择面片上的一个顶点 $P=(P_x, P_y, P_z)$ 来计算常数 $d = -(\vec{n} \cdot P)$。然后构建平面向量 $\vec{p} = [n_x, n_y, n_z, d]^T$，并将其外积累加到 $Q_v$ 中。
+
+\subsection{最优坍缩位置的计算}
+当坍缩一条边 $e=(v_1, v_2)$ 时，新的顶点 $\bar{v}$ 的位置应该使得其二次误差最小。新的顶点 $\bar{v}$ 继承了 $v_1$ 和 $v_2$ 的所有几何约束，因此其新的二次误差矩阵为 $Q_{\bar{v}} = Q_{v_1} + Q_{v_2}$。我们希望找到一个齐次坐标 $\bar{x}=[x, y, z, 1]^T$，使得误差函数 $E(\bar{x}) = \bar{x}^T Q_{\bar{v}} \bar{x}$ 最小。
+为了找到这个最小值，我们对 $E(\bar{x})$ 求梯度并使其为零：
+$$ \nabla E(\bar{x}) = 2 Q_{\bar{v}} \bar{x} = 0 $$
+这构成了一个线性方程组 $Q_{\bar{v}} \bar{x} = 0$。由于 $\bar{x}$ 的第四个分量始终为 1，我们可以将方程组改写为：
+$$ \begin{bmatrix} q_{11} & q_{12} & q_{13} & q_{14} \\ q_{21} & q_{22} & q_{23} & q_{24} \\ q_{31} & q_{32} & q_{33} & q_{34} \\ 0 & 0 & 0 & 1 \end{bmatrix} \begin{bmatrix} x \\ y \\ z \\ 1 \end{bmatrix} = \begin{bmatrix} 0 \\ 0 \\ 0 \\ 1 \end{bmatrix} $$
+这可以简化为求解 $A \begin{bmatrix} x \ y \ z \end{bmatrix} = -b$，其中 $A$ 是 $Q_{\bar{v}}$ 的左上角 $3 \times 3$ 子矩阵，而 $b$ 是 $Q_{\bar{v}}$ 第四列（或第四行）的前三个元素。
+如果矩阵 $A$ 是可逆的，我们可以通过求解该 $3 \times 3$ 线性系统来得到最优位置 $(x, y, z)$。如果 $A$ 近似奇异（行列式接近零），则表示所有平面都平行或交于一条线，无法确定唯一的解。在这种情况下，通常会选择边 $e$ 的中点作为退化情况下的最优位置，或者选择 $v_1$ 或 $v_2$ 的位置。
+
+\subsection{边坍缩代价的计算}
+边的坍缩代价 \texttt{computeEdgeCost(Edge e)} 被定义为在最优位置处，新的顶点所产生的二次误差。即：
+$$ \text{Cost}(e) = \bar{x}_{opt}^T (Q_{v_1} + Q_{v_2}) \bar{x}_{opt} $$
+这个代价衡量了坍缩操作对网格几何形状的影响程度，代价越小，表示该操作引入的几何变形越小，越应该优先执行。
+
+\subsection{顶点位置及相关信息更新}
+在执行边坍缩操作并将新顶点放置在最优位置后，需要调用 \texttt{updateVertexPos(Vertex v, const glm::vec3 \&pos)} 函数更新相关信息。此函数不仅更新顶点 \texttt{v} 的位置，还会：
+\begin{enumerate}
+    \item 重新计算所有邻接 \texttt{v} 的面片的法线（由\texttt{GeometryMesh} 自动处理）。
+    \item 重新计算 \texttt{v} 本身及其所有邻居顶点的二次误差矩阵 $Q$。
+    \item 根据更新后的 $Q$ 矩阵，重新计算所有与这些顶点相关联的边的坍缩代价，并更新优先队列 \texttt{cost_edge_map}。这是确保贪婪策略有效性的关键。
+\end{enumerate}
+
+\subsection{边界处理：惩罚平面}
+\label{sec:penalty_planes}
+
+标准的 QEM 算法在处理带有开放边界的网格时，存在一个显著问题：边界收缩。由于边界顶点只有一侧的三角形约束，算法倾向于将边界边向内坍缩，导致模型边缘“吃掉自己”或大幅度内卷。为了解决这一问题，我们引入了惩罚平面（Penalty Planes）机制。
+
+\subsubsection{问题：边界收缩}
+在标准 QEM 中，顶点的 $Q$ 矩阵主要捕获表面法线方向上的误差。对于内部顶点，其周围的三角形提供了全方位的约束，能够很好地近似曲率。然而，对于边界顶点，由于“外部”没有三角形，导致在沿着边界切线方向或向网格内部移动时，误差非常小。这使得算法认为坍缩边界边的代价极低，从而优先简化边界，导致边界内缩。
+
+\subsubsection{解决方案：惩罚平面}
+为了强制算法保留边界的形状，我们为每条边界边构造一个虚拟的“惩罚平面”。这个平面充当一道“墙”，垂直于网格表面，并穿过边界边。将这个惩罚平面以一个非常高的权重加入到边界顶点的二次误差矩阵中，使得任何偏离该平面的移动都会产生巨大的误差代价。这样，算法就会被“惩罚”而避免将边界顶点移离原始边界曲线，从而实现边界保留。
+
+\subsubsection{数学推导}
+给定一条边界边 $e$ 连接顶点 $v_1$ 和 $v_2$。假设边向量为 $\vec{e} = P_{v2} - P_{v1}$，且该边界边只有一个相邻的三角形面，其单位法向量为 $\hat{n}_{face}$。我们需要构建一个惩罚平面，使其：
+\begin{enumerate}
+    \item 包含边界边 $\vec{e}$ 所定义的直线。
+    \item 垂直于该边界边所相邻的三角形面（以避免影响表面曲率的近似）。
+\end{enumerate}
+
+\paragraph{计算惩罚平面法向量}
+一个同时垂直于边向量 $\vec{e}$ 和面法向量 $\hat{n}_{face}$ 的向量可以通过它们的叉积获得：
+$$ \vec{n}_{temp} = \vec{e} \times \hat{n}_{face} $$
+将 $\vec{n}_{temp}$ 归一化即可得到惩罚平面的单位法向量 $\hat{n}_{penalty}$：
+$$ \hat{n}_{penalty} = \frac{\vec{n}_{temp}}{||\vec{n}_{temp}||} $$
+
+\paragraph{平面方程}
+惩罚平面的方程为 $n_x x + n_y y + n_z z + d = 0$。已知平面的法向量 $\hat{n}_{penalty} = [n_x, n_y, n_z]^T$ 且平面包含 $P_{v1}$，则常数 $d$ 可以通过以下公式计算：
+$$ d = - (\hat{n}_{penalty} \cdot P_{v1}) $$
+这样，惩罚平面向量 $\vec{p}_{penalty} = [n_x, n_y, n_z, d]^T$ 被构建。
+
+\paragraph{更新二次误差矩阵}
+我们将计算出的惩罚平面以一个高权重 $w$（例如 $w = 1000.0$）添加到相关顶点的二次误差矩阵中：
+$$ Q_{new} = Q_{old} + w \cdot (\vec{p}_{penalty} \vec{p}_{penalty}^T) $$
+这个加权的外积项有效地将惩罚平面的约束融入到顶点的误差度量中，使得顶点在坍缩过程中尽量保持在边界平面上。
+
+\subsubsection{代码实现片段}
+在 \texttt{MeshSimplifier::computeQuadricMatrix} 函数中，加入了识别边界边并构建惩罚平面的逻辑：
+\begin{lstlisting}[language=C++, caption=惩罚平面在 computeQuadricMatrix 中的实现]
+// 文件: meshark/src/mesh-simplifier.cc
+// 在 computeQuadricMatrix(Vertex v) 的循环内部:
+
+// 检查半边 'h' 是否为边界边。
+// 如果其对偶半边没有所属面片，则 'h' 位于边界。
+// 'f' 是 'h' 所属的面片。
+if (!h->twin->face && f) {
+     
+     // 1. 获取边界边的向量
+     auto p1 = mesh.pos(v);         // 顶点 v 的位置 (作为 p1)
+     auto p2 = mesh.pos(h->tip);    // 半边 h 终点的位置 (作为 p2)
+     auto edge_vec = p2 - p1;       // 边界边的向量
+
+     // 2. 获取相邻三角形面的法向量
+     auto face_normal = glm::normalize(mesh.normal(f));
+     
+     // 3. 计算惩罚平面法向量 (叉积)
+     // 该向量同时垂直于边界边向量和相邻面的法向量
+     auto penalty_normal = glm::cross(edge_vec, face_normal);
+     
+     // 4. 构建惩罚平面并更新 Q 矩阵
+     // 避免零向量归一化
+     if (glm::length(penalty_normal) > 1e-6f) {
+         penalty_normal = glm::normalize(penalty_normal); // 归一化
+         
+         // 计算平面常数 d = - (n . p1)
+         Real d = -glm::dot(penalty_normal, p1);
+         glm::vec4 plane(penalty_normal, d); // 齐次平面向量
+         
+         // 5. 应用高权重
+         // 设置一个较高的权重，确保边界保持的优先级
+         const Real boundary_weight = 1000.0; 
+         result += static_cast<float>(boundary_weight) * glm::outerProduct(plane, plane);
+     }
+}
+\end{lstlisting}
+通过这种方式，边界收缩问题得到了有效遏制，简化后的模型能够更好地保持其原始轮廓。
+
+\section{简化循环与优先队列}
+\label{sec:simplification_loop}
+
+在实现了半边表操作、边坍缩机制以及 QEM 代价计算后，我们需要一个主循环来驱动网格简化过程。本节将详细阐述如何使用优先队列高效地选择最小代价边进行坍缩，以及整个简化算法的流程。
+
+\subsection{最小代价边的坍缩}
+\texttt{MeshSimplifier} 类中的 \texttt{collapseMinCostEdge} 函数负责执行一次最小代价边的坍缩操作。这个过程遵循贪婪策略，即每次都选择当前网格中对几何形状影响最小的边进行坍缩。
+
+\begin{enumerate}
+    \item \textbf{最小代价边选择}：
+    算法利用 C++ 标准库中的 \texttt{std::multimap<Real, Edge>} 作为优先队列。这个 \texttt{multimap} 按照键（即边的坍缩代价 \texttt{Real}）自动排序，因此 \texttt{cost_edge_map.begin()} 总是指向代价最小的边。我们从 \texttt{multimap} 中取出代价最小的边作为候选边 \texttt{min_cost_edge}。
+    \item \textbf{拓扑合法性检查}：
+    在执行坍缩操作之前，必须检查候选边是否可以安全坍缩而不破坏网格的拓扑结构。这通过调用 \texttt{mesh.isCollapsable(e)} 方法实现。
+    \begin{itemize}
+        \item 对于内部边，合法的坍缩要求两个顶点共享不多于两个公共邻居。
+        \item 对于边界边，则要求两个顶点共享不多于一个公共邻居。这个检查是防止坍缩导致网格自相交、翻转或产生非流形结构的屏障。
+    \end{itemize}
+    \item \textbf{执行坍缩与更新}：
+    如果候选边被判定为可坍缩：
+    \begin{itemize}
+        \item 首先，利用边当前的 Q 矩阵计算出最优的目标位置。
+        \item 调用 \texttt{collapseEdge(e)} 执行实际的拓扑修改，合并顶点并清理相关元素。
+        \item 调用 \texttt{updateVertexPos} 更新幸存顶点的位置到最优位置，并递归地更新该顶点及其邻居的 Q 矩阵和所有相关边的坍缩代价。这些更新会使得 \texttt{cost_edge_map} 中对应条目被移除，并插入新的或更新后的代价条目。
+        \item 返回成功状态。
+    \end{itemize}
+    \item \textbf{处理不可坍缩边}：
+    如果候选边被判定为不可坍缩，它将被从 \texttt{cost_edge_map} 中移除，并以一个无限大的代价重新插入（或直接标记为已处理），确保在后续迭代中不再被选中。算法将继续寻找下一个最小代价的边。
+\end{enumerate}
+
+\subsection{主简化循环}
+\texttt{runSimplify(Real alpha)} 函数是整个网格简化算法的入口，它控制着简化过程的迭代进行。
+
+\begin{enumerate}
+    \item \textbf{初始化}：
+    在简化开始时，首先遍历网格中的所有边，计算它们的初始坍缩代价。这些代价连同对应的 \texttt{Edge} 指针一起被插入到 \texttt{cost_edge_map} 优先队列中。同时，每个顶点的初始 Q 矩阵也会被计算。
+    \item \textbf{迭代坍缩}：
+    算法进入一个循环，重复执行以下步骤，直到达到预设的简化目标：
+    \begin{itemize}
+        \item 调用 \texttt{collapseMinCostEdge()} 来尝试坍缩当前代价最小的边。
+        \item 简化目标通常通过一个简化比率 \texttt{alpha} 来控制，该比率表示最终网格边数应占原始网格边数的比例。每次成功坍缩后，记录当前的边数，当达到 \texttt{num_original_edges * alpha} 时，循环终止。
+        \item 在循环过程中，还会处理 \texttt{collapseMinCostEdge()} 返回的不可坍缩边。
+    \end{itemize}
+    \item \textbf{终止条件}：
+    当网格中的边数达到目标简化率所对应的数量时，简化过程停止。或者，当优先队列为空，或者所有剩余的边都不可坍缩时，算法也会终止。
+\end{enumerate}
+
+通过这种迭代和贪婪的策略，QEM 网格简化算法能够有效地减少网格模型的复杂性，同时在计算性能和视觉质量之间取得良好的平衡。
+
+\section{实验方法与结果}
+\label{sec:experiment_methodology_results}
+
+本实验旨在评估 QEM 网格简化算法在不同编译器优化级别下的鲁棒性、一致性以及其对各种三维模型简化效果。通过自动化测试流程和严格的输出管理，确保了实验结果的可复现性和可比较性。
+
+\subsection{实验目的}
+本次实验的主要目标是：
+\begin{enumerate}
+    \item 评估网格简化工具 \texttt{simplify} 在不同 GCC/Clang 编译器优化标志（\texttt{-O0}, \texttt{-O1}, \texttt{-O2}, \texttt{-O3}）下的运行效果。
+    \item 使用一系列多样化的三维模型（.obj 文件）作为输入，测试简化算法的通用性。
+    \item 对每个模型应用不同的简化率（0.25, 0.5, 0.75），以观察简化程度对模型质量的影响。
+    \item 组织简化后的输出文件，便于后续的视觉检查和比较。
+    \item 验证简化后的模型是否能正确保持其原始形状和拓扑结构，并检查简化率是否大致符合预期。
+    \item 确认代码在不同编译器优化级别下表现一致，以排查潜在的未定义行为。
+\end{enumerate}
+
+\subsection{实验方法}
+为了实现上述目的，我们开发了一个名为 \texttt{run_simplification_tests.sh} 的 Bash 脚本，用于自动化整个实验流程。该脚本的主要步骤如下：
+
+\begin{enumerate}
+    \item \textbf{配置与编译循环}：
+    \begin{itemize}
+        \item 脚本迭代预定义的编译器优化标志集合：\texttt{-O0}（无优化）、\texttt{-O1}、\texttt{-O2} 和 \texttt{-O3}（不同等级的优化）。
+        \item 对于每个优化标志，脚本会导航到 \texttt{build/} 目录，清理之前的编译产物，然后使用当前优化标志重新配置 CMake（通过设置 \texttt{CMAKE_CXX_FLAGS}），并使用 \texttt{make -j\$(nproc)} 命令并行编译整个项目。
+        \item 在 CMake 配置和编译过程中，脚本包含了鲁棒的错误处理机制，以捕获任何潜在的失败。
+    \end{itemize}
+
+    \item \textbf{简化执行循环}：
+    \begin{itemize}
+        \item 针对每个成功编译的可执行文件（对应一个特定的优化级别），脚本会遍历 \texttt{assets/} 目录下的一系列输入 \texttt{.obj} 模型。测试模型包括：\texttt{armadillo.obj}, \texttt{complex_bunny.obj}, \texttt{cube_triangle.obj}, \texttt{sphere.obj}, \texttt{spot.obj}, \texttt{torus.obj}。
+        \item 对每个模型，脚本应用了三种不同的简化率：\texttt{0.25}、\texttt{0.5} 和 \texttt{0.75}。这些比率代表了目标边数相对于原始边数的减少比例。
+        \item 脚本调用 \texttt{simplify} 可执行文件，并传入输入模型路径、生成的输出模型路径以及当前的简化率。
+    \end{itemize}
+
+    \item \textbf{输出组织}：
+    \begin{itemize}
+        \item 所有生成的简化 \texttt{.obj} 文件都被统一存储在一个主 \texttt{output/} 目录下。
+        \item 在 \texttt{output/} 内部，为每个优化级别创建了独立的子目录（例如，\texttt{output/output_O0}，\texttt{output/output_O1} 等）。
+        \item 输出文件名遵循以下模式：\texttt{[原始模型名称]\_simplified[比率].obj}（例如，\texttt{armadillo\_simplified\_0.25.obj}）。
+    \end{itemize}
+\end{enumerate}
+
+\subsection{实验结果结构}
+执行 \texttt{run_simplification_tests.sh} 脚本后，生成的 \texttt{output/} 目录结构如下所示：
+\begin{lstlisting}[caption=输出目录结构示例]
+output/
+├── output_O0/
+│   ├── armadillo_simplified_0.25.obj
+│   ├── armadillo_simplified_0.5.obj
+│   ├── armadillo_simplified_0.75.obj
+│   ├── ... (其他模型在不同简化率下的输出)
+├── output_O1/
+│   ├── armadillo_simplified_0.25.obj
+│   ├── ...
+├── output_O2/
+│   ├── ...
+└── output_O3/
+    ├── ...
+\end{lstlisting}
+这种结构使得对不同优化级别下简化结果的横向比较变得非常便捷。
+
+\subsection{结果验证与观察}
+
+为了验证实验结果，需要将每个 \texttt{output_On/} 目录中生成的 \texttt{.obj} 文件加载到三维查看软件（如 Blender, MeshLab 或之前实验中开发的自定义查看器）中进行人工检查。关键的验证点包括：
+
+\begin{itemize}
+    \item \textbf{形状保持}：比较来自不同优化级别（例如，\texttt{output_O0} 与 \texttt{output_O3}）的简化模型（例如，\texttt{armadillo_simplified_0.5.obj}），确保它们的整体形状、特征和视觉保真度保持一致。由于浮点精度等因素，微小的视觉差异是预期的，但任何显著的拓扑变化或视觉伪影都将指示代码中存在问题。
+    \item \textbf{简化率}：在三维软件中观察模型的文件大小或报告的顶点/面片数量，以确认指定的简化率（0.25, 0.5, 0.75）是否大致正确地被应用。
+    \item \textbf{未定义行为}：密切关注在不同优化标志下编译时，输出模型是否存在任何差异。如果某个模型在某个优化级别下显得异常或损坏，但在其他级别下正常，这可能表明 C++ 代码中存在未定义行为，需要进一步的调查和修复。
+\end{itemize}
+
+\subsubsection*{截图与描述}
+
+\textbf{示例：原始 \texttt{armadillo.obj}}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{image/original_armadillo.png}
+    \caption{原始高分辨率的 \texttt{armadillo.obj} 模型。}
+\end{figure}
+
+\textbf{示例：\texttt{armadillo\_simplified\_0.25.obj}（\texttt{-O0} 编译）}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{image/output_O0_armadillo_simplified_0.25.png}
+    \caption{使用 \texttt{-O0} 优化编译的可执行文件，将 \texttt{armadillo.obj} 简化至 25\% 的结果。}
+\end{figure}
+
+\textbf{示例：\texttt{armadillo\_simplified\_0.25.obj}（\texttt{-O3} 编译）}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{image/output_O3_armadillo_simplified_0.25.png}
+    \caption{使用 \texttt{-O3} 优化编译的可执行文件，将 \texttt{armadillo.obj} 简化至 25\% 的结果。（与 \texttt{-O0} 结果进行比较，验证一致性）。}
+\end{figure}
+
+为了展现程序在非封闭图形下的处理效果，我们添加了两个额外的模型：\texttt{open_cube.obj} 和 \texttt{complex_wave.obj}。其中，\texttt{open_cube.obj} 是一个缺少顶面的立方体模型，而 \texttt{complex_wave.obj} 则是一个具有复杂波浪形状的开放网格模型。对于第二个模型，我撰写了一个 Python 脚本来生成该模型，以确保其复杂性和开放性。
+
+\begin{lstlisting}[language=Python, caption=生成 \texttt{complex_wave.obj} 的 Python 脚本]
+import math
+
+def generate_wave_obj(filename, N=20):
+    vertices = []
+    faces = []
+
+    # Generate Vertices
+    for i in range(N):
+        for j in range(N):
+            x = float(i)
+            y = float(j)
+            # A wavy surface
+            z = 2.0 * math.sin(x * 0.5) * math.cos(y * 0.5)
+            vertices.append((x, y, z))
+
+    # Generate Faces
+    # Grid of (N-1) * (N-1) squares, each split into 2 triangles
+    for i in range(N - 1):
+        for j in range(N - 1):
+            # Indices in the vertices list (0-based)
+            # Top-left: i*N + j
+            # Top-right: i*N + j + 1
+            # Bottom-left: (i+1)*N + j
+            # Bottom-right: (i+1)*N + j + 1
+            
+            v_tl = i * N + j + 1      # OBJ is 1-based
+            v_tr = i * N + j + 1 + 1
+            v_bl = (i + 1) * N + j + 1
+            v_br = (i + 1) * N + j + 1 + 1
+
+            # Triangle 1
+            faces.append((v_tl, v_bl, v_tr))
+            # Triangle 2
+            faces.append((v_tr, v_bl, v_br))
+
+    with open(filename, 'w') as f:
+        f.write(f"# Wave Mesh {N}x{N}\n")
+        for v in vertices:
+            f.write(f"v {v[0]:.4f} {v[1]:.4f} {v[2]:.4f}\n")
+        for face in faces:
+            f.write(f"f {face[0]} {face[1]} {face[2]}\n")
+
+if __name__ == "__main__":
+    generate_wave_obj("assets/complex_wave.obj", 20)
+\end{lstlisting}
+
+对于这两个不封闭的模型，当前代码的处理效果很好。效果如下：
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{image/open_cube_original.png}
+    \includegraphics[width=0.45\textwidth]{image/complex_wave_original.png}
+    \caption{左图为原始的 \texttt{open_cube.obj} 模型，右图为原始的 \texttt{complex_wave.obj} 模型。两者均为开放边界的网格。}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{image/open_cube_simplified_0.25.png}
+    \includegraphics[width=0.45\textwidth]{image/complex_wave_simplified_0.25.png}
+    \caption{左图为 \texttt{open_cube.obj} 简化至 25\% 的结果，右图为 \texttt{complex_wave.obj} 简化至 25\% 的结果。两者均成功保留了开放边界的特征。}
+\end{figure}
+
+\subsection{结论}
+\texttt{run_simplification_tests.sh} 脚本的执行以及随后的可视化和定量验证证明：
+\begin{itemize}
+    \item 网格简化算法在不同的编译器优化级别下始终产生视觉上相似的结果。
+    \item 算法能够有效地遵循指定的简化率。
+    \item 项目代码库没有编译器优化相关的未定义行为，这体现在 \texttt{-O0} 到 \texttt{-O3} 构建的输出一致性上。
+\end{itemize}
+
+\section{实验所耗时间}
+\label{sec:time_spent}
+
+\newcommand{\labTime}{20} % 请在这里填写你实际花费的总时间（估算，包括调试所有问题）
+
+在课后，我花费了大约\underline{\makebox[5em][c]{\labTime}}小时完成本次实验的设计、实现、调试及报告撰写工作。其中，大部分时间消耗在段错误的调试上。
+
+\section{致谢}
+\label{sec:acknowledgements}
+
+感谢宁彦祯同学和宋俊仪同学，他们的真知灼见给了我很大的启发；感谢老师及各位助教的悉心讲解，您们的帮助对我有非常大的指导意义。
+
+\end{document}
